@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>15-Minute City Accessibility — Kecamatan Gubeng</title>
+
+    <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- QGIS2WEB Core CSS -->
+    <link rel="stylesheet" href="./resources/ol.css">
+    <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+    <link href="resources/photon-geocoder-autocomplete.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+    <link rel="stylesheet" href="./resources/qgis2web.css">
+
+    <style>
+        :root {
+            --bg-panel: rgba(24, 24, 27, 0.88);
+            --bg-panel-solid: #18181b;
+            --bg-card: rgba(39, 39, 42, 0.65);
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --accent-amber: #f59e0b;
+            --accent-amber-dim: rgba(245, 158, 11, 0.16);
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #09090b;
+            font-family: var(--font-sans);
+            color: var(--text-primary);
+        }
+
+        /* Fullscreen Map */
+        #map {
+            position: absolute;
+            inset: 0;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 1;
+        }
+
+        /* Sembunyikan kontrol bawaan qgis2web yang bertabrakan dengan UI baru */
+        .ol-zoom, .ol-layerswitcher, .photon-geocoder-autocomplete {
+            display: none !important;
+        }
+        .ol-attribution {
+            background: rgba(9, 9, 11, 0.7) !important;
+            color: var(--text-secondary) !important;
+            font-size: 11px;
+            border-radius: 6px 0 0 0;
+        }
+        .ol-attribution a { color: var(--accent-amber) !important; }
+
+        /* Glass Panel Base */
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            z-index: 10;
+        }
+
+        /* ================= LEFT SIDEBAR ================= */
+        .sidebar-left {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            width: 310px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .sidebar-left > * { pointer-events: auto; }
+
+        .brand-card {
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--accent-amber-dim);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-amber);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .brand-kicker {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--accent-amber);
+            text-transform: uppercase;
+        }
+        .brand-title {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.25;
+            margin-top: 2px;
+        }
+        .brand-sub {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* Icon Filter Strip (6 Dimensi 15-Minute City) */
+        .dimension-bar {
+            padding: 6px;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        .dim-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            height: 36px;
+            border-radius: 9px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .dim-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--text-primary);
+        }
+        .dim-btn.active {
+            background: var(--accent-amber-dim);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        /* Control & Legend Card */
+        .control-card {
+            padding: 16px;
+        }
+        .section-kicker {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--accent-amber);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .section-heading {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        /* Class Filter Pills */
+        .class-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .pill-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font-sans);
+        }
+        .pill-btn:hover { color: var(--text-primary); border-color: rgba(255,255,255,0.25); }
+        .pill-btn.active {
+            background: var(--accent-amber-dim);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+            font-weight: 600;
+        }
+
+        /* Legend List */
+        .legend-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .legend-left { display: flex; align-items: center; gap: 8px; }
+        .legend-swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .legend-count {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-primary);
+        }
+
+        /* ================= RIGHT CONTROLS ================= */
+        .sidebar-right {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .sidebar-right > * { pointer-events: auto; }
+
+        .about-btn {
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            text-align: left;
+            color: var(--text-primary);
+            transition: border-color 0.2s;
+        }
+        .about-btn:hover { border-color: var(--accent-amber); }
+        .about-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            color: #09090b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        /* Basemap Switcher */
+        .basemap-switch {
+            padding: 4px;
+            display: flex;
+            gap: 4px;
+            border-radius: 999px;
+        }
+        .bm-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-sans);
+            transition: all 0.2s;
+        }
+        .bm-btn.active {
+            background: var(--bg-card);
+            border-color: var(--accent-amber);
+            color: var(--text-primary);
+        }
+
+        /* Kelurahan Quick Jump */
+        .search-box {
+            width: 260px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .search-box i { color: var(--text-secondary); font-size: 12px; }
+        .search-box select {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            outline: none;
+            cursor: pointer;
+        }
+        .search-box select option { background: var(--bg-panel-solid); color: var(--text-primary); }
+
+        /* Custom Zoom Controls */
+        .custom-zoom {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+        .custom-zoom button {
+            width: 34px;
+            height: 34px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.15s;
+        }
+        .custom-zoom button:first-child { border-bottom: 1px solid var(--border-subtle); }
+        .custom-zoom button:hover { background: rgba(255,255,255,0.1); color: var(--accent-amber); }
+
+        /* ================= CENTER FLOATING INSPECTOR CARD ================= */
+        .inspector-card {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 340px;
+            padding: 18px;
+            z-index: 25;
+            display: none;
+            animation: slideDown 0.22s ease-out;
+        }
+        .inspector-card.visible { display: block; }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translate(-50%, -10px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        .insp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+        .insp-close {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: var(--text-secondary);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .insp-close:hover { background: rgba(255,255,255,0.18); color: #fff; }
+
+        .insp-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px;
+            background: var(--bg-card);
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 14px;
+        }
+        .score-badge {
+            min-width: 68px;
+            padding: 8px 6px;
+            border-radius: 8px;
+            background: var(--accent-amber-dim);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            text-align: center;
+        }
+        .score-num {
+            font-family: var(--font-mono);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent-amber);
+            line-height: 1;
+        }
+        .score-lbl {
+            font-size: 8.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--accent-amber);
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .breakdown-toggle {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--accent-amber-dim);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 8px;
+            color: var(--accent-amber);
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 12px;
+            font-family: var(--font-sans);
+        }
+
+        .metric-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .metric-row { display: flex; flex-direction: column; gap: 4px; }
+        .metric-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+        .metric-name { color: var(--text-secondary); }
+        .metric-val { font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); }
+        .metric-val span { color: var(--text-secondary); font-weight: 400; font-size: 10.5px; }
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-amber);
+            border-radius: 99px;
+            transition: width 0.35s ease;
+        }
+
+        /* ================= BOTTOM ACTION BAR & DRAWER ================= */
+        .bottom-actions {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            display: flex;
+            gap: 10px;
+            z-index: 20;
+        }
+        .action-pill {
+            padding: 11px 18px;
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .action-pill:hover {
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        /* Modal / Bottom Chart Drawer */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal-box {
+            width: 100%;
+            max-width: 540px;
+            padding: 24px;
+            background: var(--bg-panel-solid);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.6);
+        }
+        .chart-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MAP CONTAINER -->
+    <div id="map">
+        <div id="popup" class="ol-popup" style="display:none;">
+            <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+            <div id="popup-content"></div>
+        </div>
+    </div>
+
+    <!-- LEFT FLOATING SIDEBAR -->
+    <div class="sidebar-left">
+        <!-- Header Card -->
+        <div class="glass-panel brand-card">
+            <div class="brand-icon"><i class="fas fa-walking"></i></div>
+            <div>
+                <div class="brand-kicker">15-MINUTE CITY INDEX</div>
+                <div class="brand-title">Kecamatan Gubeng</div>
+                <div class="brand-sub">Evaluasi Aksesibilitas Permukiman</div>
+            </div>
+        </div>
+
+        <!-- 6-Dimension Selector Strip -->
+        <div class="glass-panel dimension-bar" id="dimensionBar">
+            <button class="dim-btn active" data-dim="Rating" title="Indeks Gabungan (Rating)"><i class="fas fa-layer-group"></i></button>
+            <button class="dim-btn" data-dim="B_Living" title="Living (Hunian)"><i class="fas fa-home"></i></button>
+            <button class="dim-btn" data-dim="B_Working" title="Working (Bekerja)"><i class="fas fa-briefcase"></i></button>
+            <button class="dim-btn" data-dim="B_Supply" title="Supplying (Logistik & Belanja)"><i class="fas fa-shopping-bag"></i></button>
+            <button class="dim-btn" data-dim="B_Carring" title="Caring (Kesehatan & Sosial)"><i class="fas fa-heartbeat"></i></button>
+            <button class="dim-btn" data-dim="B_Learning" title="Learning (Pendidikan)"><i class="fas fa-graduation-cap"></i></button>
+            <button class="dim-btn" data-dim="B_Enjoying" title="Enjoying (Rekreasi & RTH)"><i class="fas fa-tree"></i></button>
+        </div>
+
+        <!-- Filter & Legend Card -->
+        <div class="glass-panel control-card">
+            <div class="section-kicker" id="activeDimLabel">MODE: INDEKS GABUNGAN</div>
+            <div class="section-heading">Filter Klasifikasi Aksesibilitas</div>
+
+            <div class="class-pills" id="classFilters">
+                <button class="pill-btn active" data-class="ALL">Semua</button>
+                <button class="pill-btn" data-class="Sangat Tinggi">Sangat Tinggi</button>
+                <button class="pill-btn" data-class="Tinggi">Tinggi</button>
+                <button class="pill-btn" data-class="Sedang">Sedang</button>
+                <button class="pill-btn" data-class="Rendah">Rendah</button>
+                <button class="pill-btn" data-class="Sangat Rendah">Sangat Rendah</button>
+            </div>
+
+            <div class="legend-list" id="legendList">
+                <!-- Diisi otomatis via JS berdasarkan atribut GeoJSON -->
+            </div>
+        </div>
+    </div>
+
+    <!-- CENTER FLOATING INSPECTOR (Muncul saat Hexagon diklik) -->
+    <div class="glass-panel inspector-card" id="inspectorCard">
+        <div class="insp-header">
+            <div>
+                <div class="section-kicker" id="inspGridId">HEXAGON GRID #00</div>
+                <div style="font-size: 16px; font-weight: 700;">Profil Aksesibilitas Lokasi</div>
+                <div style="font-size: 11.5px; color: var(--text-secondary);">Klik heksagon lain untuk membandingkan</div>
+            </div>
+            <button class="insp-close" id="closeInspector"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="insp-hero">
+            <div class="score-badge">
+                <div class="score-num" id="inspRating">0.0</div>
+                <div class="score-lbl">RATING</div>
+            </div>
+            <div>
+                <div class="section-kicker" style="margin-bottom: 2px;">KLASIFIKASI</div>
+                <div style="font-size: 15px; font-weight: 700;" id="inspClass">-</div>
+                <div style="font-size: 11.5px; color: var(--text-secondary);" id="inspValue">Total Skor Value: 0.00</div>
+            </div>
+        </div>
+
+        <button class="breakdown-toggle" id="toggleBreakdown">
+            <span>Rincian 6 Fungsi Perkotaan</span>
+            <i class="fas fa-minus" id="breakdownIcon"></i>
+        </button>
+
+        <div class="metric-list" id="inspMetrics">
+            <!-- Bar progress 6 dimensi di-render di sini -->
+        </div>
+    </div>
+
+    <!-- RIGHT FLOATING CONTROLS -->
+    <div class="sidebar-right">
+        <button class="glass-panel about-btn" id="openAboutBtn">
+            <div class="about-icon">i</div>
+            <div>
+                <div class="section-kicker" style="margin:0;">TENTANG PETA INI</div>
+                <div style="font-size: 12px; font-weight: 600;">Metodologi & Sumber</div>
+            </div>
+        </button>
+
+        <!-- Basemap Switcher -->
+        <div class="glass-panel basemap-switch">
+            <button class="bm-btn active" data-bm="dark"><i class="fas fa-moon" style="color:var(--accent-amber)"></i> Dark</button>
+            <button class="bm-btn" data-bm="light"><i class="fas fa-sun"></i> Light</button>
+            <button class="bm-btn" data-bm="sat"><i class="fas fa-satellite"></i> Satellite</button>
+        </div>
+
+        <!-- Kelurahan Quick Navigator (Dari Centroids_2) -->
+        <div class="glass-panel search-box">
+            <i class="fas fa-search"></i>
+            <select id="kelurahanSelect">
+                <option value="">Terbang ke Kelurahan...</option>
+            </select>
+        </div>
+
+        <!-- Zoom Buttons -->
+        <div class="glass-panel custom-zoom">
+            <button id="zoomInBtn" title="Perbesar"><i class="fas fa-plus"></i></button>
+            <button id="zoomOutBtn" title="Perkecil"><i class="fas fa-minus"></i></button>
+        </div>
+    </div>
+
+    <!-- BOTTOM RIGHT ACTION PILLS -->
+    <div class="bottom-actions">
+        <button class="glass-panel action-pill" id="openChartBtn">
+            <i class="fas fa-chart-bar" style="color:var(--accent-amber)"></i>
+            <span>Distribusi Kelas</span>
+        </button>
+        <button class="glass-panel action-pill" id="resetExtentBtn">
+            <i class="fas fa-compress-arrows-alt" style="color:var(--accent-amber)"></i>
+            <span>Reset Tampilan</span>
+        </button>
+    </div>
+
+    <!-- MODAL: STATISTIK & METODOLOGI -->
+    <div class="modal-overlay" id="infoModal">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div>
+                    <div class="section-kicker" id="modalKicker">ANALISIS SPASIAL</div>
+                    <h3 style="font-size:18px;" id="modalTitle">Judul Modal</h3>
+                </div>
+                <button class="insp-close" id="closeModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="modalBody" style="font-size:13px; line-height:1.6; color:var(--text-secondary);"></div>
+        </div>
+    </div>
+
+    <!-- QGIS2WEB SCRIPTS -->
+    <script src="resources/qgis2web_expressions.js"></script>
+    <script src="./resources/functions.js"></script>
+    <script src="./resources/ol.js"></script>
+    <script src="./resources/ol-layerswitcher.js"></script>
+    <script src="resources/photon-geocoder-autocomplete.min.js"></script>
+    <script src="resources/olms.js"></script>
+    <script src="layers/Visualisasi_1.js"></script>
+    <script src="layers/Centroids_2.js"></script>
+    <script src="styles/Visualisasi_1_style.js"></script>
+    <script src="styles/Centroids_2_style.js"></script>
+    <script src="./layers/layers.js" type="text/javascript"></script>
+    <script src="./resources/Autolinker.min.js"></script>
+    <script src="./resources/qgis2web.js"></script>
+
+    <!-- CUSTOM DASHBOARD CONTROLLER -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof map === 'undefined' || typeof lyr_Visualisasi_1 === 'undefined') {
+            console.error('Objek peta qgis2web belum termuat.');
+            return;
+        }
+
+        // 1. State Aplikasi
+        let activeDimension = 'Rating'; // 'Rating' atau 'B_Living', 'B_Working', dll.
+        let activeClassFilter = 'ALL';
+        let selectedFeatureId = null;
+
+        const dimMeta = {
+            'Rating':     { label: 'INDEKS GABUNGAN (RATING)', max: 4.1 },
+            'B_Living':   { label: 'FUNGSI LIVING (HUNIAN)', max: 1.0 },
+            'B_Working':  { label: 'FUNGSI WORKING (BEKERJA)', max: 1.0 },
+            'B_Supply':   { label: 'FUNGSI SUPPLYING (LOGISTIK)', max: 1.0 },
+            'B_Carring':  { label: 'FUNGSI CARING (KESEHATAN)', max: 1.0 },
+            'B_Learning': { label: 'FUNGSI LEARNING (PENDIDIKAN)', max: 1.0 },
+            'B_Enjoying': { label: 'FUNGSI ENJOYING (REKREASI)', max: 1.0 }
+        };
+
+        // Palet Warna Choropleth (Dark-UI Friendly: Merah Bata -> Emas -> Zamrud)
+        const classColors = {
+            'Sangat Rendah': 'rgba(239, 68, 68, 0.58)',
+            'Rendah':        'rgba(249, 115, 22, 0.62)',
+            'Sedang':        'rgba(234, 179, 8, 0.65)',
+            'Tinggi':        'rgba(16, 185, 129, 0.68)',
+            'Sangat Tinggi': 'rgba(6, 182, 212, 0.75)'
+        };
+
+        function getRampColor(ratio) {
+            if (ratio <= 0.2) return 'rgba(239, 68, 68, 0.58)';
+            if (ratio <= 0.4) return 'rgba(249, 115, 22, 0.62)';
+            if (ratio <= 0.6) return 'rgba(234, 179, 8, 0.65)';
+            if (ratio <= 0.8) return 'rgba(16, 185, 129, 0.68)';
+            return 'rgba(6, 182, 212, 0.78)';
+        }
+
+        // 2. Dynamic Styling untuk Layer Hexagon (lyr_Visualisasi_1)
+        function dynamicHexStyle(feature) {
+            const props = feature.getProperties();
+            const fClass = props.Class;
+            const fid = props.fid;
+
+            // Filter Kelas
+            if (activeClassFilter !== 'ALL' && fClass !== activeClassFilter) {
+                return new ol.style.Style({
+                    fill: new ol.style.Fill({ color: 'rgba(255, 255, 255, 0.02)' }),
+                    stroke: new ol.style.Stroke({ color: 'rgba(255, 255, 255, 0.06)', width: 0.5 })
+                });
+            }
+
+            let fillColor;
+            if (activeDimension === 'Rating') {
+                fillColor = classColors[fClass] || 'rgba(113, 113, 122, 0.5)';
+            } else {
+                const val = parseFloat(props[activeDimension]) || 0;
+                fillColor = getRampColor(val);
+            }
+
+            const isSelected = (selectedFeatureId !== null && fid === selectedFeatureId);
+
+            return new ol.style.Style({
+                fill: new ol.style.Fill({ color: isSelected ? 'rgba(245, 158, 11, 0.85)' : fillColor }),
+                stroke: new ol.style.Stroke({
+                    color: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.22)',
+                    width: isSelected ? 2.5 : 0.8
+                }),
+                zIndex: isSelected ? 10 : 1
+            });
+        }
+
+        lyr_Visualisasi_1.setStyle(dynamicHexStyle);
+
+        // 3. Styling Label Kelurahan (lyr_Centroids_2) ala Referensi
+        if (typeof lyr_Centroids_2 !== 'undefined') {
+            lyr_Centroids_2.setStyle(function(feature) {
+                const desa = feature.get('DESA') || '';
+                return new ol.style.Style({
+                    text: new ol.style.Text({
+                        text: desa.toUpperCase(),
+                        font: '700 11px "Plus Jakarta Sans", sans-serif',
+                        fill: new ol.style.Fill({ color: '#f4f4f5' }),
+                        stroke: new ol.style.Stroke({ color: 'rgba(9, 9, 11, 0.9)', width: 3 }),
+                        backgroundFill: new ol.style.Fill({ color: 'rgba(24, 24, 27, 0.72)' }),
+                        padding: [3, 6, 3, 6]
+                    })
+                });
+            });
+
+            // Isi Dropdown Quick-Jump Kelurahan
+            const selectEl = document.getElementById('kelurahanSelect');
+            const centroidFeatures = lyr_Centroids_2.getSource().getFeatures();
+            centroidFeatures.forEach((f, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = 'Kelurahan ' + f.get('DESA');
+                selectEl.appendChild(opt);
+            });
+
+            selectEl.addEventListener('change', function() {
+                if (this.value === '') return;
+                const targetFeat = centroidFeatures[parseInt(this.value)];
+                const coords = targetFeat.getGeometry().getCoordinates();
+                map.getView().animate({ center: coords, zoom: 15, duration: 650 });
+            });
+        }
+
+        // 4. Hitung Statistik & Render Legenda Dinamis
+        const allFeatures = lyr_Visualisasi_1.getSource().getFeatures();
+        const classCounts = { 'Sangat Tinggi': 0, 'Tinggi': 0, 'Sedang': 0, 'Rendah': 0, 'Sangat Rendah': 0 };
+        allFeatures.forEach(f => {
+            const c = f.get('Class');
+            if (classCounts.hasOwnProperty(c)) classCounts[c]++;
+        });
+
+        const legendList = document.getElementById('legendList');
+        Object.keys(classColors).reverse().forEach(cls => {
+            const row = document.createElement('div');
+            row.className = 'legend-item';
+            row.innerHTML = `
+                <div class="legend-left">
+                    <span class="legend-swatch" style="background:${classColors[cls]}"></span>
+                    <span>${cls}</span>
+                </div>
+                <span class="legend-count">${classCounts[cls]} grid</span>
+            `;
+            legendList.appendChild(row);
+        });
+
+        // 5. Interaksi Klik Heksagon -> Tampilkan Floating Inspector Card
+        const inspectorCard = document.getElementById('inspectorCard');
+        map.on('singleclick', function(evt) {
+            // Tutup popup bawaan qgis2web jika terbuka
+            const oldCloser = document.getElementById('popup-closer');
+            if (oldCloser) oldCloser.click();
+
+            let clickedFeature = null;
+            map.forEachFeatureAtPixel(evt.pixel, function(feature, layer) {
+                if (layer === lyr_Visualisasi_1) {
+                    clickedFeature = feature;
+                    return true;
+                }
+            });
+
+            if (clickedFeature) {
+                const p = clickedFeature.getProperties();
+                selectedFeatureId = p.fid;
+                lyr_Visualisasi_1.changed();
+
+                document.getElementById('inspGridId').textContent = `HEXAGON GRID #${Math.round(p.fid)}`;
+                document.getElementById('inspRating').textContent = Number(p.Rating).toFixed(1);
+                document.getElementById('inspClass').textContent = p.Class;
+                document.getElementById('inspValue').textContent = `Skor Kumulatif (Value): ${Number(p.Value).toFixed(2)}`;
+
+                const metrics = [
+                    { name: 'Living (Hunian)', score: p.B_Living, raw: `${p.N_Living} jiwa/unit` },
+                    { name: 'Working (Tempat Kerja)', score: p.B_Working, raw: `${p.N_Working} titik` },
+                    { name: 'Supplying (Belanja & Logistik)', score: p.B_Supply, raw: `${p.N_Supplyin} titik` },
+                    { name: 'Caring (Kesehatan & Sosial)', score: p.B_Carring, raw: `${p.N_Caring} titik` },
+                    { name: 'Learning (Pendidikan)', score: p.B_Learning, raw: `${p.N_Learning} titik` },
+                    { name: 'Enjoying (Rekreasi & RTH)', score: p.B_Enjoying, raw: `${p.N_Enjoying} titik` }
+                ];
+
+                const metricsContainer = document.getElementById('inspMetrics');
+                metricsContainer.innerHTML = metrics.map(m => {
+                    const pct = Math.min(100, Math.round((parseFloat(m.score) || 0) * 100));
+                    return `
+                        <div class="metric-row">
+                            <div class="metric-top">
+                                <span class="metric-name">${m.name}</span>
+                                <span class="metric-val">${Number(m.score).toFixed(2)} <span>(${m.raw})</span></span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                inspectorCard.classList.add('visible');
+            } else {
+                selectedFeatureId = null;
+                lyr_Visualisasi_1.changed();
+                inspectorCard.classList.remove('visible');
+            }
+        });
+
+        // Ubah kursor jadi pointer saat hover di atas hexagon
+        map.on('pointermove', function(evt) {
+            const hit = map.hasFeatureAtPixel(evt.pixel, {
+                layerFilter: l => l === lyr_Visualisasi_1
+            });
+            map.getTargetElement().style.cursor = hit ? 'pointer' : '';
+        });
+
+        document.getElementById('closeInspector').addEventListener('click', () => {
+            selectedFeatureId = null;
+            lyr_Visualisasi_1.changed();
+            inspectorCard.classList.remove('visible');
+        });
+
+        // Toggle collapse rincian metrik
+        let breakdownOpen = true;
+        document.getElementById('toggleBreakdown').addEventListener('click', () => {
+            breakdownOpen = !breakdownOpen;
+            document.getElementById('inspMetrics').style.display = breakdownOpen ? 'flex' : 'none';
+            document.getElementById('breakdownIcon').className = breakdownOpen ? 'fas fa-minus' : 'fas fa-plus';
+        });
+
+        // 6. Event Listener Strip 6 Dimensi & Filter Kelas
+        document.querySelectorAll('#dimensionBar .dim-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('#dimensionBar .dim-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                activeDimension = this.dataset.dim;
+                document.getElementById('activeDimLabel').textContent = 'MODE: ' + dimMeta[activeDimension].label;
+                lyr_Visualisasi_1.changed();
+            });
+        });
+
+        document.querySelectorAll('#classFilters .pill-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('#classFilters .pill-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                activeClassFilter = this.dataset.class;
+                lyr_Visualisasi_1.changed();
+            });
+        });
+
+        // 7. Basemap Switcher (Dark, Light, Satellite)
+        const basemapSources = {
+            dark: new ol.source.XYZ({
+                url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+            }),
+            light: new ol.source.XYZ({
+                url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+            }),
+            sat: new ol.source.XYZ({
+                url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+            })
+        };
+
+        document.querySelectorAll('.bm-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.bm-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                lyr_ESRIGrayDark_0.setSource(basemapSources[this.dataset.bm]);
+            });
+        });
+
+        // 8. Zoom & Reset Extent
+        const initialExtent = lyr_Visualisasi_1.getSource().getExtent();
+        map.getView().fit(initialExtent, { padding: [60, 60, 60, 350] });
+
+        document.getElementById('zoomInBtn').addEventListener('click', () => {
+            const v = map.getView();
+            v.animate({ zoom: v.getZoom() + 1, duration: 250 });
+        });
+        document.getElementById('zoomOutBtn').addEventListener('click', () => {
+            const v = map.getView();
+            v.animate({ zoom: v.getZoom() - 1, duration: 250 });
+        });
+        document.getElementById('resetExtentBtn').addEventListener('click', () => {
+            map.getView().fit(initialExtent, { padding: [60, 60, 60, 350], duration: 600 });
+        });
+
+        // 9. Modal Statistik & Metodologi
+        const infoModal = document.getElementById('infoModal');
+        document.getElementById('openChartBtn').addEventListener('click', () => {
+            document.getElementById('modalKicker').textContent = 'RINGKASAN SPASIAL KECAMATAN GUBENG';
+            document.getElementById('modalTitle').textContent = `Distribusi ${allFeatures.length} Grid Heksagon`;
+            const total = allFeatures.length;
+            const barsHtml = Object.keys(classColors).reverse().map(cls => {
+                const count = classCounts[cls];
+                const pct = ((count / total) * 100).toFixed(1);
+                return `
+                    <div class="metric-row">
+                        <div class="metric-top">
+                            <span style="color:var(--text-primary); font-weight:600;">${cls}</span>
+                            <span class="metric-val">${count} grid <span>(${pct}%)</span></span>
+                        </div>
+                        <div class="progress-track" style="height:8px;">
+                            <div class="progress-fill" style="width:${pct}%; background:${classColors[cls]};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('modalBody').innerHTML = `<div class="chart-bars">${barsHtml}</div>`;
+            infoModal.classList.add('visible');
+        });
+
+        document.getElementById('openAboutBtn').addEventListener('click', () => {
+            document.getElementById('modalKicker').textContent = 'DOKUMENTASI STUDI';
+            document.getElementById('modalTitle').textContent = 'Evaluasi 15-Minute City Kecamatan Gubeng';
+            document.getElementById('modalBody').innerHTML = `
+                <p style="margin-bottom:10px;">Peta interaktif ini memvisualisasikan tingkat kesesuaian kawasan permukiman di <strong>Kecamatan Gubeng, Kota Surabaya</strong> (meliputi Kelurahan Airlangga, Baratajaya, Gubeng, Kertajaya, Mojo, dan Pucang Sewu) berdasarkan enam fungsi utama <em>15-Minute City</em>:</p>
+                <ul style="padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+                    <li><strong>Living:</strong> Kepadatan & ketersediaan hunian</li>
+                    <li><strong>Working:</strong> Aksesibilitas menuju pusat aktivitas kerja</li>
+                    <li><strong>Supplying:</strong> Pemenuhan kebutuhan harian & logistik</li>
+                    <li><strong>Caring:</strong> Fasilitas kesehatan & pelayanan sosial</li>
+                    <li><strong>Learning:</strong> Fasilitas pendidikan</li>
+                    <li><strong>Enjoying:</strong> Ruang terbuka hijau & rekreasi</li>
+                </ul>
+            `;
+            infoModal.classList.add('visible');
+        });
+
+        document.getElementById('closeModal').addEventListener('click', () => infoModal.classList.remove('visible'));
+        infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.remove('visible'); });
+    });
+    </script>
+</body>
+</html>
