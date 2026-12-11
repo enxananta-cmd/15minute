@@ -20,12 +20,12 @@
   <style>
     :root {
       --bg-void: #0B0D11;
-      --bg-panel: rgba(16, 20, 27, 0.88);
+      --bg-panel: rgba(16, 20, 27, 0.90);
       --bg-panel-solid: #11151C;
-      --bg-card: rgba(255, 255, 255, 0.04);
-      --bg-card-hover: rgba(255, 255, 255, 0.075);
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
+      --bg-card: rgba(255, 255, 255, 0.045);
+      --bg-card-hover: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
       --text-primary: #F3F5F8;
       --text-secondary: #98A2B3;
       --text-muted: #667085;
@@ -59,6 +59,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -81,11 +82,11 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       z-index: 1;
       background: #0B0D11;
     }
 
-    /* Hide default noisy qgis2web controls that clash with custom UI */
     .ol-attribution, .ol-zoom, .layer-switcher {
       display: none !important;
     }
@@ -98,6 +99,11 @@
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-glass);
+    }
+
+    /* Hide mobile-only elements on desktop */
+    .mobile-only {
+      display: none;
     }
 
     /* =========================================================
@@ -118,11 +124,13 @@
     }
 
     #hud-top-left::-webkit-scrollbar,
-    #analytics-drawer::-webkit-scrollbar {
+    #analytics-drawer::-webkit-scrollbar,
+    #mobile-sheet-body::-webkit-scrollbar {
       width: 4px;
     }
     #hud-top-left::-webkit-scrollbar-thumb,
-    #analytics-drawer::-webkit-scrollbar-thumb {
+    #analytics-drawer::-webkit-scrollbar-thumb,
+    #mobile-sheet-body::-webkit-scrollbar-thumb {
       background: rgba(255,255,255,0.16);
       border-radius: 4px;
     }
@@ -439,6 +447,7 @@
       font-size: 13px;
       cursor: pointer;
       transition: all 0.16s ease;
+      flex-shrink: 0;
     }
 
     .icon-action-btn:hover {
@@ -719,7 +728,7 @@
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       width: 396px;
-      z-index: 30;
+      z-index: 35;
       padding: 15px 16px;
       opacity: 0;
       pointer-events: none;
@@ -760,14 +769,15 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       color: var(--text-secondary);
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
+      flex-shrink: 0;
     }
 
     .insp-close:hover {
@@ -916,11 +926,11 @@
       inset: 0;
       background: rgba(5, 7, 10, 0.72);
       backdrop-filter: blur(6px);
-      z-index: 50;
+      z-index: 60;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
     }
 
     #info-modal-backdrop.open {
@@ -930,14 +940,16 @@
     .info-modal {
       width: 100%;
       max-width: 540px;
-      padding: 22px 24px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .info-modal h3 {
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 700;
       color: var(--text-primary);
     }
@@ -955,7 +967,10 @@
       gap: 6px;
     }
 
-    @media (max-width: 960px) {
+    /* =========================================================
+       TABLET BREAKPOINT (769px – 960px)
+    ========================================================= */
+    @media (max-width: 960px) and (min-width: 769px) {
       #hud-top-left, #hud-bottom-left {
         width: 295px;
       }
@@ -966,6 +981,267 @@
         max-width: calc(100vw - 330px);
       }
     }
+
+    /* =========================================================
+       MOBILE RESPONSIVE LAYOUT (<= 768px) — PEEKING BOTTOM SHEET
+    ========================================================= */
+    @media (max-width: 768px) {
+      .desktop-only {
+        display: none !important;
+      }
+
+      /* 1. Compact Mobile Top Header + Horizontal Kelurahan Strip */
+      #mobile-top-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        z-index: 25;
+        padding: 10px 12px;
+        border-radius: 14px;
+      }
+
+      .m-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .m-title-wrap {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .m-kicker {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent-amber);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .m-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .m-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .m-actions .icon-action-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .m-kel-scroll {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding-bottom: 1px;
+      }
+
+      .m-kel-scroll::-webkit-scrollbar {
+        display: none;
+      }
+
+      .m-kel-scroll .kel-btn {
+        padding: 4px 10px;
+        font-size: 10.5px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .m-kel-scroll .kel-btn.active {
+        background: var(--accent-amber);
+        color: #0B0D11;
+        border-color: var(--accent-amber);
+      }
+
+      /* Hide separate desktop HUD panels because their controls live inside the mobile bottom sheet */
+      #hud-top-left,
+      #hud-top-right,
+      #hud-bottom-left,
+      #analytics-drawer,
+      #hover-tooltip {
+        display: none !important;
+      }
+
+      /* 2. Peeking Mobile Bottom Sheet */
+      #mobile-sheet {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 68vh;
+        height: 68dvh;
+        z-index: 28;
+        background: rgba(14, 18, 25, 0.96);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.78);
+        /* Minimized state: leaves ~96px peeking at the bottom so user clearly sees the drawer */
+        transform: translateY(calc(100% - 96px));
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      #mobile-sheet.expanded {
+        transform: translateY(0);
+      }
+
+      .m-sheet-handle-area {
+        padding: 8px 14px 10px;
+        cursor: pointer;
+        user-select: none;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .m-drag-pill {
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.28);
+        margin: 0 auto 8px;
+      }
+
+      .m-peek-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .m-peek-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .m-peek-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .m-peek-sub {
+        font-size: 10.5px;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .m-peek-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: var(--accent-amber-soft);
+        border: 1px solid rgba(245, 158, 11, 0.38);
+        color: var(--accent-amber);
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 999px;
+        flex-shrink: 0;
+      }
+
+      .m-sheet-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        padding: 8px 14px;
+        background: rgba(0, 0, 0, 0.22);
+        border-bottom: 1px solid var(--border-subtle);
+        flex-shrink: 0;
+      }
+
+      .m-tab-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 6px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .m-tab-btn.active {
+        background: rgba(255, 255, 255, 0.10);
+        border-color: rgba(255, 255, 255, 0.22);
+        color: var(--text-primary);
+      }
+
+      #mobile-sheet-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 13px 14px 24px;
+      }
+
+      .m-tab-pane {
+        display: none;
+        flex-direction: column;
+        gap: 13px;
+      }
+
+      .m-tab-pane.active {
+        display: flex;
+      }
+
+      /* 3. Mobile Hexagon Inspector Card (Bottom Sheet Overlay) */
+      #hex-inspector {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-height: 76vh;
+        max-height: 76dvh;
+        overflow-y: auto;
+        border-radius: 20px 20px 0 0;
+        transform: translateY(105%);
+        padding: 16px 16px 24px;
+        z-index: 45;
+      }
+
+      #hex-inspector.visible {
+        transform: translateY(0);
+      }
+    }
   </style>
 </head>
 <body>
@@ -973,11 +1249,188 @@
   <!-- FULLSCREEN MAP -->
   <div id="map"></div>
 
-  <!-- HOVER TOOLTIP -->
+  <!-- HOVER TOOLTIP (DESKTOP) -->
   <div id="hover-tooltip"></div>
 
+  <!-- =========================================================
+       MOBILE TOP BAR (VISIBLE ONLY ON <= 768px)
+  ========================================================= -->
+  <header id="mobile-top-bar" class="glass-panel mobile-only">
+    <div class="m-header-row">
+      <div class="m-title-wrap">
+        <span class="m-kicker"><span class="pulse-dot" style="width:5px;height:5px;border-radius:50%;background:var(--accent-amber);display:inline-block;"></span> 15-Minute City Index</span>
+        <div class="m-title">Aksesibilitas Perkotaan Gubeng</div>
+      </div>
+      <div class="m-actions">
+        <button id="m-btn-reset" class="icon-action-btn" title="Reset Peta & Filter">
+          <i class="fas fa-compress-arrows-alt"></i>
+        </button>
+        <button id="m-btn-info" class="icon-action-btn" title="Metodologi">
+          <i class="fas fa-info"></i>
+        </button>
+      </div>
+    </div>
+    <div class="m-kel-scroll" id="m-kelurahan-nav">
+      <button class="kel-btn active" data-kel="ALL">Semua Kelurahan</button>
+      <button class="kel-btn" data-kel="Airlangga">Airlangga</button>
+      <button class="kel-btn" data-kel="Baratajaya">Baratajaya</button>
+      <button class="kel-btn" data-kel="Gubeng">Gubeng</button>
+      <button class="kel-btn" data-kel="Kertajaya">Kertajaya</button>
+      <button class="kel-btn" data-kel="Mojo">Mojo</button>
+      <button class="kel-btn" data-kel="Pucang Sewu">Pucang Sewu</button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MOBILE PEEKING BOTTOM SHEET (VISIBLE ONLY ON <= 768px)
+  ========================================================= -->
+  <section id="mobile-sheet" class="mobile-only">
+    <!-- Peeking Handle Bar (Always Visible at Bottom) -->
+    <div class="m-sheet-handle-area" id="m-sheet-toggle">
+      <div class="m-drag-pill"></div>
+      <div class="m-peek-bar">
+        <div class="m-peek-info">
+          <div class="m-peek-title">
+            <i class="fas fa-sliders-h" style="color:var(--accent-amber);"></i>
+            <span id="m-peek-dim-label">Indeks Gabungan (6 Fungsi)</span>
+          </div>
+          <div class="m-peek-sub" id="m-peek-summary">193 Grid • Rerata 0.26 • Ketuk untuk filter & grafik</div>
+        </div>
+        <div class="m-peek-cta">
+          <span id="m-peek-cta-text">Buka Panel</span>
+          <i class="fas fa-chevron-up" id="m-peek-chevron"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs Inside Sheet -->
+    <div class="m-sheet-tabs">
+      <button class="m-tab-btn active" data-mtab="filter"><i class="fas fa-layer-group"></i> Filter Peta</button>
+      <button class="m-tab-btn" data-mtab="stats"><i class="fas fa-chart-bar"></i> Statistik</button>
+      <button class="m-tab-btn" data-mtab="legend"><i class="fas fa-list-ul"></i> Legenda</button>
+    </div>
+
+    <!-- Scrollable Sheet Content -->
+    <div id="mobile-sheet-body">
+      <!-- TAB 1: FILTER DIMENSI, KELAS & TITIK -->
+      <div class="m-tab-pane active" id="mtab-filter">
+        <div>
+          <div class="section-label">
+            <span>Dimensi Tampilan Peta</span>
+            <span class="hint" id="m-active-dim-tag">Indeks Gabungan</span>
+          </div>
+          <div class="dim-grid" id="m-dim-selector">
+            <button class="dim-btn span-2 active" data-dim="Class">
+              <span><i class="fas fa-layer-group"></i> Indeks Gabungan (6 Fungsi)</span>
+              <span class="mono" style="font-size:10px;color:var(--accent-amber);">ALL</span>
+            </button>
+            <button class="dim-btn" data-dim="B_Living"><i class="fas fa-home"></i> Living</button>
+            <button class="dim-btn" data-dim="B_Working"><i class="fas fa-briefcase"></i> Working</button>
+            <button class="dim-btn" data-dim="B_Supply"><i class="fas fa-shopping-bag"></i> Supplying</button>
+            <button class="dim-btn" data-dim="B_Carring"><i class="fas fa-heartbeat"></i> Caring</button>
+            <button class="dim-btn" data-dim="B_Learning"><i class="fas fa-graduation-cap"></i> Learning</button>
+            <button class="dim-btn" data-dim="B_Enjoying"><i class="fas fa-tree"></i> Enjoying</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">
+            <span>Filter Klasifikasi Grid</span>
+            <span class="hint">Ketuk untuk isolasi</span>
+          </div>
+          <div class="class-pills" id="m-class-filter-group">
+            <button class="class-pill active" data-class="ALL">Semua Kelas</button>
+            <button class="class-pill" data-class="Sangat Tinggi"><span class="swatch-dot" style="background:var(--c-sangat-tinggi)"></span>Sangat Tinggi</button>
+            <button class="class-pill" data-class="Tinggi"><span class="swatch-dot" style="background:var(--c-tinggi)"></span>Tinggi</button>
+            <button class="class-pill" data-class="Sedang"><span class="swatch-dot" style="background:var(--c-sedang)"></span>Sedang</button>
+            <button class="class-pill" data-class="Rendah"><span class="swatch-dot" style="background:var(--c-rendah)"></span>Rendah</button>
+            <button class="class-pill" data-class="Sangat Rendah"><span class="swatch-dot" style="background:var(--c-sangat-rendah)"></span>Sangat Rendah</button>
+          </div>
+        </div>
+
+        <div class="point-box">
+          <div class="toggle-row">
+            <div class="toggle-title">
+              <i class="fas fa-map-marker-alt" style="color:var(--accent-emerald);"></i>
+              <span>Titik Fasilitas Sosial</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="m-toggle-points">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="pt-cat-grid" id="m-point-cat-filters">
+            <button class="pt-chip active disabled-panel" data-func="Living"><span class="swatch-dot" style="background:var(--f-living)"></span>Living</button>
+            <button class="pt-chip active disabled-panel" data-func="Working"><span class="swatch-dot" style="background:var(--f-working)"></span>Working</button>
+            <button class="pt-chip active disabled-panel" data-func="Supplying"><span class="swatch-dot" style="background:var(--f-supplying)"></span>Supplying</button>
+            <button class="pt-chip active disabled-panel" data-func="Caring"><span class="swatch-dot" style="background:var(--f-caring)"></span>Caring</button>
+            <button class="pt-chip active disabled-panel" data-func="Learning"><span class="swatch-dot" style="background:var(--f-learning)"></span>Learning</button>
+            <button class="pt-chip active disabled-panel" data-func="Enjoying"><span class="swatch-dot" style="background:var(--f-enjoying)"></span>Enjoying</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: STATISTIK KPI & 100% STACKED BAR -->
+      <div class="m-tab-pane" id="mtab-stats">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Grid Terfilter</div>
+            <div class="kpi-val" id="m-kpi-grid-count">0</div>
+            <div class="kpi-note" id="m-kpi-grid-pct">100% wilayah</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Rerata Skor</div>
+            <div class="kpi-val" id="m-kpi-avg-score">0.00</div>
+            <div class="kpi-note" id="m-kpi-avg-label">Indeks 6 Fungsi</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Titik Aktif</div>
+            <div class="kpi-val" id="m-kpi-point-count">0</div>
+            <div class="kpi-note" id="m-kpi-point-note">Nonaktif</div>
+          </div>
+        </div>
+
+        <div class="stacked-box">
+          <div class="stacked-head">
+            <h4>Proporsi Klasifikasi 6 Fungsi (100%)</h4>
+            <span>% Grid</span>
+          </div>
+          <div class="stacked-rows" id="m-stacked-bar-container"></div>
+          <div class="mini-legend-strip">
+            <span><i class="swatch-dot" style="background:var(--c-sangat-tinggi)"></i>S. Tinggi</span>
+            <span><i class="swatch-dot" style="background:var(--c-tinggi)"></i>Tinggi</span>
+            <span><i class="swatch-dot" style="background:var(--c-sedang)"></i>Sedang</span>
+            <span><i class="swatch-dot" style="background:var(--c-rendah)"></i>Rendah</span>
+            <span><i class="swatch-dot" style="background:var(--c-sangat-rendah)"></i>S. Rendah</span>
+          </div>
+        </div>
+
+        <div class="insight-box" id="m-dynamic-insight-text">
+          Memuat sintesis spasial Kecamatan Gubeng...
+        </div>
+      </div>
+
+      <!-- TAB 3: LEGENDA DINAMIS -->
+      <div class="m-tab-pane" id="mtab-legend">
+        <div class="stacked-box">
+          <div class="legend-header">
+            <span class="legend-title" id="m-legend-dim-title">Legenda: Indeks Gabungan</span>
+            <span class="legend-sub mono" id="m-legend-total-grid">0 Grid</span>
+          </div>
+          <div class="legend-items" id="m-dynamic-legend-list"></div>
+        </div>
+        <p style="font-size:11px;color:var(--text-secondary);line-height:1.5;">
+          <strong>Tips Mobile:</strong> Tutup laci ini ke bawah lalu ketuk salah satu sel heksagon di peta untuk melihat grafik profil <em>Bar</em> dan <em>Radar</em> sel tersebut.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       DESKTOP HUD PANELS (VISIBLE ON > 768px)
+  ========================================================= -->
   <!-- 1. TOP-LEFT HUD: BRANDING & FILTERS -->
-  <aside id="hud-top-left" class="glass-panel">
+  <aside id="hud-top-left" class="glass-panel desktop-only">
     <div class="brand-header">
       <div>
         <div class="brand-badge"><span class="pulse-dot"></span> 15-Minute City Index</div>
@@ -986,7 +1439,6 @@
       </div>
     </div>
 
-    <!-- Choropleth Metric Selector -->
     <div>
       <div class="section-label">
         <span>Dimensi Tampilan Peta</span>
@@ -1006,7 +1458,6 @@
       </div>
     </div>
 
-    <!-- Class Filter Pills -->
     <div>
       <div class="section-label">
         <span>Filter Klasifikasi Grid</span>
@@ -1022,7 +1473,6 @@
       </div>
     </div>
 
-    <!-- Point Facility Layer Controls -->
     <div class="point-box">
       <div class="toggle-row">
         <div class="toggle-title">
@@ -1046,7 +1496,7 @@
   </aside>
 
   <!-- 2. TOP-RIGHT: KELURAHAN NAVIGATOR & ACTION BUTTONS -->
-  <nav id="hud-top-right">
+  <nav id="hud-top-right" class="desktop-only">
     <div class="nav-strip glass-panel" id="kelurahan-nav">
       <button class="kel-btn active" data-kel="ALL">Semua Kelurahan</button>
       <button class="kel-btn" data-kel="Airlangga">Airlangga</button>
@@ -1069,7 +1519,7 @@
   </nav>
 
   <!-- 3. BOTTOM-LEFT: SYNCHRONIZED DYNAMIC LEGEND -->
-  <section id="hud-bottom-left" class="glass-panel">
+  <section id="hud-bottom-left" class="glass-panel desktop-only">
     <div class="legend-header">
       <span class="legend-title" id="legend-dim-title">Legenda: Indeks Gabungan</span>
       <span class="legend-sub mono" id="legend-total-grid">0 Grid</span>
@@ -1078,7 +1528,7 @@
   </section>
 
   <!-- 4. BOTTOM-RIGHT: ANALYTICS DRAWER (KPI + 100% STACKED BAR) -->
-  <aside id="analytics-drawer" class="glass-panel">
+  <aside id="analytics-drawer" class="glass-panel desktop-only">
     <div class="drawer-header">
       <div class="drawer-title">
         <i class="fas fa-chart-pie" style="color:var(--accent-amber);"></i>
@@ -1087,7 +1537,6 @@
       <span class="mono" style="font-size:10px;color:var(--text-secondary);" id="drawer-kel-badge">6 KELURAHAN</span>
     </div>
 
-    <!-- KPI Row -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Grid Terfilter</div>
@@ -1106,7 +1555,6 @@
       </div>
     </div>
 
-    <!-- 100% Stacked Horizontal Bar Chart for 6 Urban Functions -->
     <div class="stacked-box">
       <div class="stacked-head">
         <h4>Proporsi Klasifikasi 6 Fungsi (100%)</h4>
@@ -1122,13 +1570,12 @@
       </div>
     </div>
 
-    <!-- Dynamic Analytical Insight -->
     <div class="insight-box" id="dynamic-insight-text">
       Memuat sintesis spasial Kecamatan Gubeng...
     </div>
   </aside>
 
-  <!-- 5. FLOATING HEXAGON INSPECTOR CARD (BAR + RADAR MODE) -->
+  <!-- 5. FLOATING HEXAGON INSPECTOR CARD (SHARED DESKTOP & MOBILE) -->
   <div id="hex-inspector" class="glass-panel">
     <div class="insp-top">
       <div>
@@ -1156,10 +1603,8 @@
       </div>
     </div>
 
-    <!-- Mode A: Horizontal Bars + Absolute Count -->
     <div class="insp-bars" id="insp-bar-view"></div>
 
-    <!-- Mode B: Hexagonal Radar Chart -->
     <div id="insp-radar-wrap">
       <svg id="insp-radar-svg" viewBox="0 0 260 220"></svg>
     </div>
@@ -1178,7 +1623,7 @@
       <ul>
         <li><strong>6 Dimensi Sosial:</strong> <em>Living</em> (Hunian), <em>Working</em> (Lapangan Kerja & Perkantoran), <em>Supplying</em> (Perdagangan & Logistik Harian), <em>Caring</em> (Kesehatan & Sosial), <em>Learning</em> (Pendidikan), serta <em>Enjoying</em> (Ruang Terbuka, Rekreasi & Budaya).</li>
         <li><strong>Klasifikasi Otomatis per Dimensi:</strong> Setiap nilai indeks ternormalisasi (<span class="mono">0.00–1.00</span>) diklasifikasikan menjadi 5 tingkat: <em>Sangat Rendah</em> (&le;0.20), <em>Rendah</em> (0.21–0.40), <em>Sedang</em> (0.41–0.60), <em>Tinggi</em> (0.61–0.80), dan <em>Sangat Tinggi</em> (&gt;0.80).</li>
-        <li><strong>Interaksi Eksplorasi:</strong> Gunakan filter dimensi di kiri atas untuk mengubah pewarnaan heksagon secara dinamis, pilih kelurahan di kanan atas untuk menyaring grid sekaligus titik fasilitas, atau klik heksagon mana pun untuk membandingkan profil fungsi dalam mode <strong>Bar</strong> maupun <strong>Radar</strong>.</li>
+        <li><strong>Interaksi Eksplorasi:</strong> Gunakan filter dimensi untuk mengubah pewarnaan heksagon secara dinamis, pilih kelurahan untuk menyaring grid sekaligus titik fasilitas, atau klik heksagon mana pun untuk membandingkan profil fungsi dalam mode <strong>Bar</strong> maupun <strong>Radar</strong>.</li>
       </ul>
     </div>
   </div>
@@ -1189,7 +1634,7 @@
   <script src="./resources/ol.js"></script>
   <script src="./resources/ol-layerswitcher.js"></script>
 
-  <!-- DATA LAYERS (SESUAI EKSPOR QGIS2WEB BARU) -->
+  <!-- DATA LAYERS -->
   <script src="layers/Visualisasi_1.js"></script>
   <script src="layers/Centroids_2.js"></script>
   <script src="layers/Titik_Sosialintersection_3.js"></script>
@@ -1204,11 +1649,10 @@
   <script src="./resources/qgis2web.js"></script>
 
   <!-- =========================================================
-       CUSTOM ANALYTICAL & INTERACTIVE CONTROLLER
+       CUSTOM ANALYTICAL & INTERACTIVE CONTROLLER (DESKTOP + MOBILE)
   ========================================================= -->
   <script>
     (function () {
-      // 1. KONFIGURASI WARNA & METADATA
       const CLASS_ORDER = ['Sangat Tinggi', 'Tinggi', 'Sedang', 'Rendah', 'Sangat Rendah'];
       const CLASS_COLORS = {
         'Sangat Tinggi': '#34D399',
@@ -1226,25 +1670,24 @@
       };
 
       const DIMENSIONS = [
-        { key: 'B_Living',    nKey: 'N_Living',    label: 'Living',    color: '#38BDF8', icon: 'fa-home' },
-        { key: 'B_Working',   nKey: 'N_Working',   label: 'Working',   color: '#A78BFA', icon: 'fa-briefcase' },
-        { key: 'B_Supply', nKey: 'N_Supplyin', label: 'Supplying', color: '#F59E0B', icon: 'fa-shopping-bag' },
-        { key: 'B_Carring',    nKey: 'N_Carring',    label: 'Caring',    color: '#FB7185', icon: 'fa-heartbeat' },
-        { key: 'B_Learning',  nKey: 'N_Learning',  label: 'Learning',  color: '#34D399', icon: 'fa-graduation-cap' },
-        { key: 'B_Enjoying',  nKey: 'N_Enjoying',  label: 'Enjoying',  color: '#F472B6', icon: 'fa-tree' }
+        { key: 'B_Living',   nKey: 'N_Living',   label: 'Living',    color: '#38BDF8', icon: 'fa-home' },
+        { key: 'B_Working',  nKey: 'N_Working',  label: 'Working',   color: '#A78BFA', icon: 'fa-briefcase' },
+        { key: 'B_Supply',   nKey: 'N_Supplyin', label: 'Supplying', color: '#F59E0B', icon: 'fa-shopping-bag' },
+        { key: 'B_Carring',  nKey: 'N_Carring',  label: 'Caring',    color: '#FB7185', icon: 'fa-heartbeat' },
+        { key: 'B_Learning', nKey: 'N_Learning', label: 'Learning',  color: '#34D399', icon: 'fa-graduation-cap' },
+        { key: 'B_Enjoying', nKey: 'N_Enjoying', label: 'Enjoying',  color: '#F472B6', icon: 'fa-tree' }
       ];
 
       const DIM_LABELS = {
-        'Class':       'Indeks Gabungan',
-        'B_Living':    'Dimensi Living',
-        'B_Working':   'Dimensi Working',
-        'B_Supply': 'Dimensi Supplying',
-        'B_Carring':    'Dimensi Caring',
-        'B_Learning':  'Dimensi Learning',
-        'B_Enjoying':  'Dimensi Enjoying'
+        'Class':      'Indeks Gabungan',
+        'B_Living':   'Dimensi Living',
+        'B_Working':  'Dimensi Working',
+        'B_Supply':   'Dimensi Supplying',
+        'B_Carring':  'Dimensi Caring',
+        'B_Learning': 'Dimensi Learning',
+        'B_Enjoying': 'Dimensi Enjoying'
       };
 
-      // State Aplikasi
       const state = {
         activeDim: 'Class',
         activeClass: 'ALL',
@@ -1253,10 +1696,21 @@
         activePointFuncs: new Set(['Living', 'Working', 'Supplying', 'Caring', 'Learning', 'Enjoying']),
         selectedFeature: null,
         inspectorMode: 'bar',
-        initialExtent: null
+        initialExtent: null,
+        mobileSheetExpanded: false
       };
 
-      // Helper Klasifikasi Otomatis (Interval Tetap 0.20)
+      function isMobileView() {
+        return window.innerWidth <= 768;
+      }
+
+      function getFitPadding(isKelZoom) {
+        if (isMobileView()) {
+          return [115, 22, 125, 22];
+        }
+        return isKelZoom ? [80, 420, 80, 380] : [60, 410, 60, 370];
+      }
+
       function classifyScore(val) {
         const num = parseFloat(val);
         if (isNaN(num) || num <= 0.20) return 'Sangat Rendah';
@@ -1266,7 +1720,6 @@
         return 'Sangat Tinggi';
       }
 
-      // Normalisasi label Class bawaan dataset agar konsisten (mis. "Sangat tinggi" -> "Sangat Tinggi")
       function normalizeClassLabel(raw) {
         if (!raw) return 'Sangat Rendah';
         const s = String(raw).trim().toLowerCase();
@@ -1276,13 +1729,6 @@
         if (s.includes('sangat rendah')) return 'Sangat Rendah';
         if (s.includes('rendah')) return 'Rendah';
         return 'Sangat Rendah';
-      }
-
-      function getFeatureClassForDim(feature, dimKey) {
-        if (dimKey === 'Class') {
-          return normalizeClassLabel(feature.get('Class'));
-        }
-        return classifyScore(feature.get(dimKey));
       }
 
       function computeCompositeScore(feature) {
@@ -1301,7 +1747,6 @@
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
       }
 
-      // 2. TUNGGU INISIALISASI MAP DARI qgis2web.js
       function initDashboard() {
         if (typeof map === 'undefined' || typeof lyr_Visualisasi_1 === 'undefined') {
           setTimeout(initDashboard, 100);
@@ -1312,14 +1757,14 @@
         const ptSource = (typeof lyr_Titik_Sosialintersection_3 !== 'undefined')
           ? lyr_Titik_Sosialintersection_3.getSource()
           : null;
-        const centroidSource = (typeof lyr_Centroids_2 !== 'undefined')
-          ? lyr_Centroids_2.getSource()
-          : null;
 
-        // Simpan extent awal peta
         state.initialExtent = hexSource.getExtent().slice();
 
-        // Pre-compute indeks gabungan & kelas tiap dimensi di memori agar super cepat
+        // Sesuaikan framing awal di layar mobile agar tidak tertutup header/laci
+        if (isMobileView()) {
+          map.getView().fit(state.initialExtent, { padding: getFitPadding(false) });
+        }
+
         hexSource.getFeatures().forEach((f, idx) => {
           f.set('_uid', idx + 1);
           f.set('_composite', computeCompositeScore(f));
@@ -1341,7 +1786,6 @@
           const matchClass = (state.activeClass === 'ALL' || dimClass === state.activeClass);
           const isSelected = (state.selectedFeature && state.selectedFeature === feature);
 
-          // Jika tidak lolos filter kelurahan/kelas, buat sangat redup (ghosted) agar konteks spasial tetap terjaga
           if (!matchKel || !matchClass) {
             const ghostKey = 'ghost_' + (matchKel ? '1' : '0');
             if (!styleCache[ghostKey]) {
@@ -1373,7 +1817,7 @@
           return styleCache[cacheKey];
         });
 
-        // 4. DYNAMIC STYLING UNTUK TITIK FASILITAS (GANDA: KATEGORI x KELURAHAN)
+        // 4. DYNAMIC STYLING UNTUK TITIK FASILITAS
         if (typeof lyr_Titik_Sosialintersection_3 !== 'undefined') {
           const ptStyleCache = {};
           const funcColorMap = {
@@ -1410,7 +1854,7 @@
           });
         }
 
-        // 5. STYLING LABEL CENTROID KELURAHAN YANG ELEGAN
+        // 5. STYLING LABEL CENTROID KELURAHAN
         if (typeof lyr_Centroids_2 !== 'undefined') {
           lyr_Centroids_2.setStyle(function (feature) {
             const nama = String(feature.get('DESA') || '').toUpperCase();
@@ -1427,20 +1871,46 @@
           });
         }
 
-        // 6. UPDATE SELURUH KOMPONEN ANALITIK, LEGENDA, KPI, & 100% STACKED BAR
+        // 6. SINKRONISASI UI DESKTOP & MOBILE
+        function syncControlStates() {
+          // Sync Dimensi Buttons
+          document.querySelectorAll('#dim-selector .dim-btn, #m-dim-selector .dim-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.dim === state.activeDim);
+          });
+          document.getElementById('active-dim-tag').textContent = DIM_LABELS[state.activeDim];
+          document.getElementById('m-active-dim-tag').textContent = DIM_LABELS[state.activeDim];
+
+          // Sync Class Pills
+          document.querySelectorAll('#class-filter-group .class-pill, #m-class-filter-group .class-pill').forEach(p => {
+            p.classList.toggle('active', p.dataset.class === state.activeClass);
+          });
+
+          // Sync Kelurahan Buttons
+          document.querySelectorAll('#kelurahan-nav .kel-btn, #m-kelurahan-nav .kel-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.kel === state.activeKel);
+          });
+
+          // Sync Point Toggle & Chips
+          document.getElementById('toggle-points').checked = state.pointsVisible;
+          document.getElementById('m-toggle-points').checked = state.pointsVisible;
+          document.querySelectorAll('#point-cat-filters .pt-chip, #m-point-cat-filters .pt-chip').forEach(c => {
+            c.classList.toggle('disabled-panel', !state.pointsVisible);
+            c.classList.toggle('active', state.activePointFuncs.has(c.dataset.func));
+          });
+        }
+
         function refreshDashboard() {
+          syncControlStates();
           lyr_Visualisasi_1.changed();
           if (typeof lyr_Titik_Sosialintersection_3 !== 'undefined') lyr_Titik_Sosialintersection_3.changed();
           if (typeof lyr_Centroids_2 !== 'undefined') lyr_Centroids_2.changed();
 
           const allHex = hexSource.getFeatures();
-          // Filter berdasarkan kelurahan dulu untuk basis statistik wilayah
           const kelHex = allHex.filter(f => {
             if (state.activeKel === 'ALL') return true;
             return String(f.get('KEL') || '').trim().toLowerCase() === state.activeKel.toLowerCase();
           });
 
-          // Hitung distribusi kelas untuk dimensi yang sedang aktif di peta (untuk Legenda Dinamis)
           const dimCounts = {
             'Sangat Tinggi': 0,
             'Tinggi': 0,
@@ -1467,12 +1937,8 @@
             }
           });
 
-          // Render Legenda Dinamis
-          document.getElementById('legend-dim-title').textContent = 'Legenda: ' + DIM_LABELS[state.activeDim];
-          document.getElementById('legend-total-grid').textContent = kelHex.length + ' Grid';
-
-          const legendList = document.getElementById('dynamic-legend-list');
-          legendList.innerHTML = CLASS_ORDER.map(cls => {
+          // Render Legenda Dinamis (Desktop + Mobile)
+          const legendHtml = CLASS_ORDER.map(cls => {
             const cnt = dimCounts[cls] || 0;
             const pct = kelHex.length ? Math.round((cnt / kelHex.length) * 100) : 0;
             return `
@@ -1485,6 +1951,14 @@
               </div>
             `;
           }).join('');
+
+          document.getElementById('legend-dim-title').textContent = 'Legenda: ' + DIM_LABELS[state.activeDim];
+          document.getElementById('legend-total-grid').textContent = kelHex.length + ' Grid';
+          document.getElementById('dynamic-legend-list').innerHTML = legendHtml;
+
+          document.getElementById('m-legend-dim-title').textContent = 'Legenda: ' + DIM_LABELS[state.activeDim];
+          document.getElementById('m-legend-total-grid').textContent = kelHex.length + ' Grid';
+          document.getElementById('m-dynamic-legend-list').innerHTML = legendHtml;
 
           // Hitung Titik Fasilitas Aktif
           let visiblePts = 0;
@@ -1504,28 +1978,41 @@
             });
           }
 
-          // Update KPI Cards
+          // Update KPI Cards (Desktop + Mobile)
           const scopeName = state.activeKel === 'ALL' ? 'Kecamatan Gubeng' : 'Kelurahan ' + state.activeKel;
           document.getElementById('drawer-scope-title').textContent = 'Ringkasan ' + scopeName;
           document.getElementById('drawer-kel-badge').textContent = state.activeKel === 'ALL' ? '6 KELURAHAN' : state.activeKel.toUpperCase();
 
-          document.getElementById('kpi-grid-count').textContent = activeFilteredCount;
           const pctScope = allHex.length ? Math.round((activeFilteredCount / allHex.length) * 100) : 0;
-          document.getElementById('kpi-grid-pct').textContent = pctScope + '% dari total grid';
-
           const avgScore = activeFilteredCount > 0 ? (scoreSum / activeFilteredCount) : 0;
+          const avgClassLabel = classifyScore(avgScore);
+          const ptFormatted = visiblePts.toLocaleString('id-ID');
+          const ptNoteText = state.pointsVisible ? `${state.activePointFuncs.size} kategori aktif` : 'Layer titik nonaktif';
+
+          document.getElementById('kpi-grid-count').textContent = activeFilteredCount;
+          document.getElementById('kpi-grid-pct').textContent = pctScope + '% dari total grid';
           document.getElementById('kpi-avg-score').textContent = avgScore.toFixed(2);
-          document.getElementById('kpi-avg-label').textContent = classifyScore(avgScore);
+          document.getElementById('kpi-avg-label').textContent = avgClassLabel;
+          document.getElementById('kpi-point-count').textContent = ptFormatted;
+          document.getElementById('kpi-point-note').textContent = ptNoteText;
 
-          document.getElementById('kpi-point-count').textContent = visiblePts.toLocaleString('id-ID');
-          document.getElementById('kpi-point-note').textContent = state.pointsVisible ? `${state.activePointFuncs.size} kategori aktif` : 'Layer titik nonaktif';
+          document.getElementById('m-kpi-grid-count').textContent = activeFilteredCount;
+          document.getElementById('m-kpi-grid-pct').textContent = pctScope + '% total';
+          document.getElementById('m-kpi-avg-score').textContent = avgScore.toFixed(2);
+          document.getElementById('m-kpi-avg-label').textContent = avgClassLabel;
+          document.getElementById('m-kpi-point-count').textContent = ptFormatted;
+          document.getElementById('m-kpi-point-note').textContent = state.pointsVisible ? `${state.activePointFuncs.size} aktif` : 'Nonaktif';
 
-          // Render 100% Stacked Horizontal Bar Chart untuk 6 Dimensi (dalam lingkup kelurahan terpilih)
-          const stackedContainer = document.getElementById('stacked-bar-container');
+          // Update Mobile Peeking Handle Summary
+          document.getElementById('m-peek-dim-label').textContent = DIM_LABELS[state.activeDim];
+          document.getElementById('m-peek-summary').textContent =
+            `${activeFilteredCount} Grid • Rerata ${avgScore.toFixed(2)} (${avgClassLabel})`;
+
+          // Render 100% Stacked Horizontal Bar Chart
           let bestDim = { label: '-', highPct: -1 };
           let weakestDim = { label: '-', lowPct: -1 };
 
-          stackedContainer.innerHTML = DIMENSIONS.map(d => {
+          const stackedHtml = DIMENSIONS.map(d => {
             const counts = { 'Sangat Tinggi': 0, 'Tinggi': 0, 'Sedang': 0, 'Rendah': 0, 'Sangat Rendah': 0 };
             kelHex.forEach(f => {
               const c = f.get('_cls_' + d.key);
@@ -1556,10 +2043,14 @@
             `;
           }).join('');
 
-          // Update Sintesis Analitis Otomatis
-          document.getElementById('dynamic-insight-text').innerHTML = `
+          document.getElementById('stacked-bar-container').innerHTML = stackedHtml;
+          document.getElementById('m-stacked-bar-container').innerHTML = stackedHtml;
+
+          const insightHtml = `
             Pada cakupan <strong>${scopeName}</strong> (${kelHex.length} grid), fungsi <strong>${bestDim.label}</strong> memiliki ketersediaan tertinggi dengan <strong>${bestDim.highPct}%</strong> grid berkelas Tinggi–Sangat Tinggi. Sebaliknya, fungsi <strong>${weakestDim.label}</strong> menunjukkan kesenjangan terbesar dengan <strong>${weakestDim.lowPct}%</strong> grid pada kategori Rendah–Sangat Rendah.
           `;
+          document.getElementById('dynamic-insight-text').innerHTML = insightHtml;
+          document.getElementById('m-dynamic-insight-text').innerHTML = insightHtml;
         }
 
         // 7. HEXAGON INSPECTOR CARD (BAR + RADAR MODE)
@@ -1567,6 +2058,11 @@
           if (!feature) {
             document.getElementById('hex-inspector').classList.remove('visible');
             return;
+          }
+
+          // Jika di mobile, minimize bottom sheet agar tidak bertumpuk dengan inspector
+          if (isMobileView() && state.mobileSheetExpanded) {
+            setMobileSheetExpanded(false);
           }
 
           const kel = feature.get('KEL') || 'Tidak Diketahui';
@@ -1585,7 +2081,6 @@
           badge.style.background = hexToRgba(badgeCol, 0.16);
           badge.style.borderColor = hexToRgba(badgeCol, 0.4);
 
-          // Render Mode A: Horizontal Bars
           const barWrap = document.getElementById('insp-bar-view');
           barWrap.innerHTML = DIMENSIONS.map(d => {
             const val = parseFloat(feature.get(d.key)) || 0;
@@ -1609,10 +2104,8 @@
             `;
           }).join('');
 
-          // Render Mode B: Hexagonal Radar Chart (SVG)
           renderRadarChart(feature);
 
-          // Toggle Visibility sesuai mode aktif
           if (state.inspectorMode === 'bar') {
             document.getElementById('insp-bar-view').style.display = 'flex';
             document.getElementById('insp-radar-wrap').style.display = 'none';
@@ -1632,7 +2125,6 @@
 
           let svgHtml = '';
 
-          // Concentric web polygons
           rings.forEach(rFrac => {
             const pts = [];
             for (let i = 0; i < n; i++) {
@@ -1644,7 +2136,6 @@
             svgHtml += `<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
           });
 
-          // Axis spokes & labels
           const dataPts = [];
           DIMENSIONS.forEach((d, i) => {
             const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
@@ -1655,7 +2146,7 @@
             const val = Math.min(1, Math.max(0, parseFloat(feature.get(d.key)) || 0));
             const vx = cx + maxR * val * Math.cos(angle);
             const vy = cy + maxR * val * Math.sin(angle);
-            dataPts.push({ x: vx, y: vy, color: d.color, val: val });
+            dataPts.push({ x: vx, y: vy, color: d.color });
 
             const lx = cx + (maxR + 20) * Math.cos(angle);
             const ly = cy + (maxR + 16) * Math.sin(angle);
@@ -1667,13 +2158,9 @@
             `;
           });
 
-          // Data polygon
           const polyStr = dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-          svgHtml += `
-            <polygon points="${polyStr}" fill="rgba(245, 158, 11, 0.28)" stroke="#F59E0B" stroke-width="2"/>
-          `;
+          svgHtml += `<polygon points="${polyStr}" fill="rgba(245, 158, 11, 0.28)" stroke="#F59E0B" stroke-width="2"/>`;
 
-          // Vertex dots
           dataPts.forEach(p => {
             svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${p.color}" stroke="#0B0D11" stroke-width="1.2"/>`;
           });
@@ -1685,7 +2172,7 @@
         const tooltipEl = document.getElementById('hover-tooltip');
 
         map.on('pointermove', function (evt) {
-          if (evt.dragging) {
+          if (isMobileView() || evt.dragging) {
             tooltipEl.style.display = 'none';
             return;
           }
@@ -1736,60 +2223,48 @@
           renderInspector(clickedHex);
         });
 
-        // 9. EVENT LISTENERS UI CONTROLS
+        // 9. EVENT LISTENERS UI CONTROLS (DESKTOP + MOBILE)
         // A. Dimensi Choropleth
-        document.querySelectorAll('#dim-selector .dim-btn').forEach(btn => {
+        document.querySelectorAll('#dim-selector .dim-btn, #m-dim-selector .dim-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            document.querySelectorAll('#dim-selector .dim-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
             state.activeDim = btn.dataset.dim;
-            document.getElementById('active-dim-tag').textContent = DIM_LABELS[state.activeDim];
             refreshDashboard();
           });
         });
 
         // B. Filter Klasifikasi Grid
-        document.querySelectorAll('#class-filter-group .class-pill').forEach(pill => {
+        document.querySelectorAll('#class-filter-group .class-pill, #m-class-filter-group .class-pill').forEach(pill => {
           pill.addEventListener('click', () => {
-            document.querySelectorAll('#class-filter-group .class-pill').forEach(p => p.classList.remove('active'));
-            pill.classList.add('active');
             state.activeClass = pill.dataset.class;
             refreshDashboard();
           });
         });
 
         // C. Toggle & Filter Kategori Titik Fasilitas
-        const togglePointsEl = document.getElementById('toggle-points');
-        const ptChips = document.querySelectorAll('#point-cat-filters .pt-chip');
-
-        togglePointsEl.addEventListener('change', () => {
-          state.pointsVisible = togglePointsEl.checked;
-          ptChips.forEach(c => c.classList.toggle('disabled-panel', !state.pointsVisible));
+        function handlePointToggle(checked) {
+          state.pointsVisible = checked;
           refreshDashboard();
-        });
+        }
+        document.getElementById('toggle-points').addEventListener('change', (e) => handlePointToggle(e.target.checked));
+        document.getElementById('m-toggle-points').addEventListener('change', (e) => handlePointToggle(e.target.checked));
 
-        ptChips.forEach(chip => {
+        document.querySelectorAll('#point-cat-filters .pt-chip, #m-point-cat-filters .pt-chip').forEach(chip => {
           chip.addEventListener('click', () => {
             const fn = chip.dataset.func;
             if (state.activePointFuncs.has(fn)) {
               state.activePointFuncs.delete(fn);
-              chip.classList.remove('active');
             } else {
               state.activePointFuncs.add(fn);
-              chip.classList.add('active');
             }
             refreshDashboard();
           });
         });
 
-        // D. Navigasi & Filter Kelurahan (Memfilter Hexagon + Titik + Zoom ke Extent Kelurahan)
-        document.querySelectorAll('#kelurahan-nav .kel-btn').forEach(btn => {
+        // D. Navigasi & Filter Kelurahan
+        document.querySelectorAll('#kelurahan-nav .kel-btn, #m-kelurahan-nav .kel-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            document.querySelectorAll('#kelurahan-nav .kel-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
             state.activeKel = btn.dataset.kel;
 
-            // Tutup inspector jika grid terpilih berada di luar kelurahan baru
             if (state.selectedFeature && state.activeKel !== 'ALL') {
               const selKel = String(state.selectedFeature.get('KEL') || '').trim().toLowerCase();
               if (selKel !== state.activeKel.toLowerCase()) {
@@ -1800,9 +2275,8 @@
 
             refreshDashboard();
 
-            // Fly-to ke batas heksagon kelurahan terpilih
             if (state.activeKel === 'ALL') {
-              map.getView().fit(state.initialExtent, { duration: 650, padding: [60, 410, 60, 370] });
+              map.getView().fit(state.initialExtent, { duration: 650, padding: getFitPadding(false) });
             } else {
               const extent = ol.extent.createEmpty();
               hexSource.getFeatures().forEach(f => {
@@ -1811,7 +2285,7 @@
                 }
               });
               if (!ol.extent.isEmpty(extent)) {
-                map.getView().fit(extent, { duration: 650, padding: [80, 420, 80, 380], maxZoom: 16 });
+                map.getView().fit(extent, { duration: 650, padding: getFitPadding(true), maxZoom: 16 });
               }
             }
           });
@@ -1833,24 +2307,20 @@
           renderInspector(null);
         });
 
-        // F. Reset View & Filter Button
-        document.getElementById('btn-reset-view').addEventListener('click', () => {
+        // F. Reset View & Filter Button (Desktop + Mobile)
+        function resetAllFiltersAndView() {
           state.activeDim = 'Class';
           state.activeClass = 'ALL';
           state.activeKel = 'ALL';
           state.selectedFeature = null;
           renderInspector(null);
-
-          document.querySelectorAll('#dim-selector .dim-btn').forEach(b => b.classList.toggle('active', b.dataset.dim === 'Class'));
-          document.getElementById('active-dim-tag').textContent = DIM_LABELS['Class'];
-          document.querySelectorAll('#class-filter-group .class-pill').forEach(p => p.classList.toggle('active', p.dataset.class === 'ALL'));
-          document.querySelectorAll('#kelurahan-nav .kel-btn').forEach(b => b.classList.toggle('active', b.dataset.kel === 'ALL'));
-
           refreshDashboard();
-          map.getView().fit(state.initialExtent, { duration: 650, padding: [50, 410, 50, 370] });
-        });
+          map.getView().fit(state.initialExtent, { duration: 650, padding: getFitPadding(false) });
+        }
+        document.getElementById('btn-reset-view').addEventListener('click', resetAllFiltersAndView);
+        document.getElementById('m-btn-reset').addEventListener('click', resetAllFiltersAndView);
 
-        // G. Toggle Analytics Drawer
+        // G. Toggle Analytics Drawer (Desktop)
         const drawerEl = document.getElementById('analytics-drawer');
         const toggleDrawerBtn = document.getElementById('btn-toggle-drawer');
         toggleDrawerBtn.addEventListener('click', () => {
@@ -1858,9 +2328,45 @@
           toggleDrawerBtn.classList.toggle('active-toggle', !isCollapsed);
         });
 
-        // H. Info Modal
+        // H. Mobile Peeking Bottom Sheet & Tab Controller
+        const mobileSheetEl = document.getElementById('mobile-sheet');
+        const mPeekCtaText = document.getElementById('m-peek-cta-text');
+        const mPeekChevron = document.getElementById('m-peek-chevron');
+
+        function setMobileSheetExpanded(expanded) {
+          state.mobileSheetExpanded = expanded;
+          mobileSheetEl.classList.toggle('expanded', expanded);
+          mPeekCtaText.textContent = expanded ? 'Tutup' : 'Buka Panel';
+          mPeekChevron.className = expanded ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
+
+          if (expanded && state.selectedFeature) {
+            state.selectedFeature = null;
+            lyr_Visualisasi_1.changed();
+            renderInspector(null);
+          }
+        }
+
+        document.getElementById('m-sheet-toggle').addEventListener('click', () => {
+          setMobileSheetExpanded(!state.mobileSheetExpanded);
+        });
+
+        document.querySelectorAll('.m-sheet-tabs .m-tab-btn').forEach(tabBtn => {
+          tabBtn.addEventListener('click', () => {
+            if (!state.mobileSheetExpanded) setMobileSheetExpanded(true);
+            document.querySelectorAll('.m-sheet-tabs .m-tab-btn').forEach(b => b.classList.remove('active'));
+            tabBtn.classList.add('active');
+
+            const targetPane = 'mtab-' + tabBtn.dataset.mtab;
+            document.querySelectorAll('#mobile-sheet-body .m-tab-pane').forEach(pane => {
+              pane.classList.toggle('active', pane.id === targetPane);
+            });
+          });
+        });
+
+        // I. Info Modal (Desktop + Mobile)
         const modalBackdrop = document.getElementById('info-modal-backdrop');
         document.getElementById('btn-open-info').addEventListener('click', () => modalBackdrop.classList.add('open'));
+        document.getElementById('m-btn-info').addEventListener('click', () => modalBackdrop.classList.add('open'));
         document.getElementById('btn-close-info').addEventListener('click', () => modalBackdrop.classList.remove('open'));
         modalBackdrop.addEventListener('click', (e) => {
           if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
