@@ -1,0 +1,1877 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Urban 15-Minute Accessibility Dashboard — Kecamatan Gubeng</title>
+
+  <link rel="stylesheet" href="./resources/ol.css">
+  <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+  <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+  <link rel="stylesheet" href="./resources/qgis2web.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-void: #0B0D11;
+      --bg-panel: rgba(16, 20, 27, 0.88);
+      --bg-panel-solid: #11151C;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.075);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #F3F5F8;
+      --text-secondary: #98A2B3;
+      --text-muted: #667085;
+      --accent-amber: #F59E0B;
+      --accent-amber-soft: rgba(245, 158, 11, 0.16);
+      --accent-emerald: #10B981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.16);
+
+      /* Skala 5 Kelas Aksesibilitas */
+      --c-sangat-rendah: #334155;
+      --c-rendah: #B45309;
+      --c-sedang: #F59E0B;
+      --c-tinggi: #10B981;
+      --c-sangat-tinggi: #34D399;
+
+      /* Warna 6 Fungsi Sosial */
+      --f-living: #38BDF8;
+      --f-working: #A78BFA;
+      --f-supplying: #F59E0B;
+      --f-caring: #FB7185;
+      --f-learning: #34D399;
+      --f-enjoying: #F472B6;
+
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --radius-sm: 7px;
+      --shadow-glass: 0 18px 40px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Fullscreen Map Canvas */
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      background: #0B0D11;
+    }
+
+    /* Hide default noisy qgis2web controls that clash with custom UI */
+    .ol-attribution, .ol-zoom, .layer-switcher {
+      display: none !important;
+    }
+
+    /* Glassmorphism Panel Utility */
+    .glass-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-glass);
+    }
+
+    /* =========================================================
+       1. TOP-LEFT HUD: BRANDING & DIMENSION / CLASS FILTERS
+    ========================================================= */
+    #hud-top-left {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      width: 344px;
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+      z-index: 20;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    #hud-top-left::-webkit-scrollbar,
+    #analytics-drawer::-webkit-scrollbar {
+      width: 4px;
+    }
+    #hud-top-left::-webkit-scrollbar-thumb,
+    #analytics-drawer::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.16);
+      border-radius: 4px;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-amber);
+      background: var(--accent-amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .brand-badge .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+    }
+
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .section-label span.hint {
+      font-size: 10px;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text-muted);
+    }
+
+    /* Dimension Selector Grid */
+    .dim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .dim-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .dim-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .dim-btn.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.12));
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .dim-btn.span-2 {
+      grid-column: span 2;
+      justify-content: space-between;
+    }
+
+    .dim-btn i {
+      width: 14px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--accent-amber);
+    }
+
+    /* Class Pill Filter */
+    .class-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .class-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 500;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .class-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .class-pill.active {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.38);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .swatch-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Point Facility Filter Box */
+    .point-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: rgba(255, 255, 255, 0.14);
+      transition: .2s;
+      border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 13px;
+      width: 13px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: var(--accent-emerald);
+    }
+    input:checked + .slider:before {
+      transform: translateX(15px);
+    }
+
+    .pt-cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .pt-chip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 5px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 500;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pt-chip.active {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .pt-chip.disabled-panel {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       2. TOP-RIGHT: KELURAHAN NAVIGATOR & MAP CONTROLS
+    ========================================================= */
+    #hud-top-right {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: calc(100vw - 390px);
+    }
+
+    .nav-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 999px;
+    }
+
+    .kel-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .kel-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .kel-btn.active {
+      background: var(--accent-amber);
+      color: #0B0D11;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+    }
+
+    .icon-action-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .icon-action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
+
+    .icon-action-btn.active-toggle {
+      background: var(--accent-emerald-soft);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--accent-emerald);
+    }
+
+    /* =========================================================
+       3. BOTTOM-LEFT: DYNAMIC LEGEND
+    ========================================================= */
+    #hud-bottom-left {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      width: 344px;
+      z-index: 20;
+      padding: 13px 15px;
+    }
+
+    .legend-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+    }
+
+    .legend-sub {
+      font-size: 10px;
+      color: var(--accent-amber);
+      font-weight: 600;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-box {
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .legend-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--text-primary);
+      background: rgba(255,255,255,0.05);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* =========================================================
+       4. BOTTOM-RIGHT COLLAPSIBLE ANALYTICS DRAWER
+    ========================================================= */
+    #analytics-drawer {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 390px;
+      max-height: calc(100vh - 82px);
+      overflow-y: auto;
+      z-index: 20;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    #analytics-drawer.collapsed {
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .drawer-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+    }
+
+    .kpi-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-note {
+      font-size: 9.5px;
+      color: var(--accent-emerald);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 100% Stacked Horizontal Bar Chart */
+    .stacked-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+    }
+
+    .stacked-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+
+    .stacked-head h4 {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stacked-head span {
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .stacked-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .s-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .s-row-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+    }
+
+    .s-row-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .s-row-dom {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: var(--text-secondary);
+    }
+
+    .s-bar-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .s-seg {
+      height: 100%;
+      transition: width 0.35s ease;
+      position: relative;
+    }
+
+    .s-seg:hover {
+      filter: brightness(1.18);
+    }
+
+    .mini-legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border-subtle);
+      font-size: 9.5px;
+      color: var(--text-secondary);
+    }
+
+    .mini-legend-strip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Insight Box */
+    .insight-box {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 11px;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+
+    .insight-box strong {
+      color: var(--text-primary);
+    }
+
+    /* =========================================================
+       5. FLOATING HEXAGON INSPECTOR CARD (BAR + RADAR MODE)
+    ========================================================= */
+    #hex-inspector {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      width: 396px;
+      z-index: 30;
+      padding: 15px 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #hex-inspector.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .insp-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .insp-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-amber);
+    }
+
+    .insp-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .insp-close {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .insp-close:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.14);
+    }
+
+    .insp-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      margin-top: 10px;
+    }
+
+    .insp-big-score {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .insp-class-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .insp-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 11px;
+      margin-bottom: 8px;
+    }
+
+    .insp-mode-bar span {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-amber);
+      color: #0B0D11;
+    }
+
+    /* Inspector Bar View */
+    .insp-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ib-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .ib-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .ib-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ib-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Inspector Radar View */
+    #insp-radar-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0 2px;
+    }
+
+    #insp-radar-svg {
+      width: 250px;
+      height: 215px;
+      overflow: visible;
+    }
+
+    /* Hover Tooltip */
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 40;
+      background: rgba(11, 13, 17, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 11px;
+      color: var(--text-primary);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.6);
+      display: none;
+      max-width: 240px;
+    }
+
+    /* =========================================================
+       6. INFO / METHODOLOGY MODAL
+    ========================================================= */
+    #info-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 10, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #info-modal-backdrop.open {
+      display: flex;
+    }
+
+    .info-modal {
+      width: 100%;
+      max-width: 540px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .info-modal h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .info-modal p, .info-modal li {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .info-modal ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    @media (max-width: 960px) {
+      #hud-top-left, #hud-bottom-left {
+        width: 295px;
+      }
+      #analytics-drawer {
+        width: 340px;
+      }
+      #hud-top-right {
+        max-width: calc(100vw - 330px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FULLSCREEN MAP -->
+  <div id="map"></div>
+
+  <!-- HOVER TOOLTIP -->
+  <div id="hover-tooltip"></div>
+
+  <!-- 1. TOP-LEFT HUD: BRANDING & FILTERS -->
+  <aside id="hud-top-left" class="glass-panel">
+    <div class="brand-header">
+      <div>
+        <div class="brand-badge"><span class="pulse-dot"></span> 15-Minute City Index</div>
+        <h1 class="brand-title">Aksesibilitas Perkotaan Gubeng</h1>
+        <p class="brand-sub">Analisis Grid Heksagonal & Sebaran Fasilitas Sosial</p>
+      </div>
+    </div>
+
+    <!-- Choropleth Metric Selector -->
+    <div>
+      <div class="section-label">
+        <span>Dimensi Tampilan Peta</span>
+        <span class="hint" id="active-dim-tag">Indeks Gabungan</span>
+      </div>
+      <div class="dim-grid" id="dim-selector">
+        <button class="dim-btn span-2 active" data-dim="Class">
+          <span><i class="fas fa-layer-group"></i> Indeks Gabungan (6 Fungsi)</span>
+          <span class="mono" style="font-size:10px;color:var(--accent-amber);">ALL</span>
+        </button>
+        <button class="dim-btn" data-dim="B_Living"><i class="fas fa-home"></i> Living</button>
+        <button class="dim-btn" data-dim="B_Working"><i class="fas fa-briefcase"></i> Working</button>
+        <button class="dim-btn" data-dim="B_Supply"><i class="fas fa-shopping-bag"></i> Supplying</button>
+        <button class="dim-btn" data-dim="B_Carring"><i class="fas fa-heartbeat"></i> Caring</button>
+        <button class="dim-btn" data-dim="B_Learning"><i class="fas fa-graduation-cap"></i> Learning</button>
+        <button class="dim-btn" data-dim="B_Enjoying"><i class="fas fa-tree"></i> Enjoying</button>
+      </div>
+    </div>
+
+    <!-- Class Filter Pills -->
+    <div>
+      <div class="section-label">
+        <span>Filter Klasifikasi Grid</span>
+        <span class="hint">Klik untuk isolasi</span>
+      </div>
+      <div class="class-pills" id="class-filter-group">
+        <button class="class-pill active" data-class="ALL">Semua Kelas</button>
+        <button class="class-pill" data-class="Sangat Tinggi"><span class="swatch-dot" style="background:var(--c-sangat-tinggi)"></span>Sangat Tinggi</button>
+        <button class="class-pill" data-class="Tinggi"><span class="swatch-dot" style="background:var(--c-tinggi)"></span>Tinggi</button>
+        <button class="class-pill" data-class="Sedang"><span class="swatch-dot" style="background:var(--c-sedang)"></span>Sedang</button>
+        <button class="class-pill" data-class="Rendah"><span class="swatch-dot" style="background:var(--c-rendah)"></span>Rendah</button>
+        <button class="class-pill" data-class="Sangat Rendah"><span class="swatch-dot" style="background:var(--c-sangat-rendah)"></span>Sangat Rendah</button>
+      </div>
+    </div>
+
+    <!-- Point Facility Layer Controls -->
+    <div class="point-box">
+      <div class="toggle-row">
+        <div class="toggle-title">
+          <i class="fas fa-map-marker-alt" style="color:var(--accent-emerald);"></i>
+          <span>Titik Fasilitas Sosial</span>
+        </div>
+        <label class="switch" title="Tampilkan / Sembunyikan Titik Fasilitas">
+          <input type="checkbox" id="toggle-points">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="pt-cat-grid" id="point-cat-filters">
+        <button class="pt-chip active disabled-panel" data-func="Living"><span class="swatch-dot" style="background:var(--f-living)"></span>Living</button>
+        <button class="pt-chip active disabled-panel" data-func="Working"><span class="swatch-dot" style="background:var(--f-working)"></span>Working</button>
+        <button class="pt-chip active disabled-panel" data-func="Supplying"><span class="swatch-dot" style="background:var(--f-supplying)"></span>Supplying</button>
+        <button class="pt-chip active disabled-panel" data-func="Caring"><span class="swatch-dot" style="background:var(--f-caring)"></span>Caring</button>
+        <button class="pt-chip active disabled-panel" data-func="Learning"><span class="swatch-dot" style="background:var(--f-learning)"></span>Learning</button>
+        <button class="pt-chip active disabled-panel" data-func="Enjoying"><span class="swatch-dot" style="background:var(--f-enjoying)"></span>Enjoying</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 2. TOP-RIGHT: KELURAHAN NAVIGATOR & ACTION BUTTONS -->
+  <nav id="hud-top-right">
+    <div class="nav-strip glass-panel" id="kelurahan-nav">
+      <button class="kel-btn active" data-kel="ALL">Semua Kelurahan</button>
+      <button class="kel-btn" data-kel="Airlangga">Airlangga</button>
+      <button class="kel-btn" data-kel="Baratajaya">Baratajaya</button>
+      <button class="kel-btn" data-kel="Gubeng">Gubeng</button>
+      <button class="kel-btn" data-kel="Kertajaya">Kertajaya</button>
+      <button class="kel-btn" data-kel="Mojo">Mojo</button>
+      <button class="kel-btn" data-kel="Pucang Sewu">Pucang Sewu</button>
+    </div>
+
+    <button id="btn-reset-view" class="icon-action-btn glass-panel" title="Reset Zoom & Filter">
+      <i class="fas fa-compress-arrows-alt"></i>
+    </button>
+    <button id="btn-toggle-drawer" class="icon-action-btn glass-panel active-toggle" title="Buka / Tutup Panel Statistik">
+      <i class="fas fa-chart-bar"></i>
+    </button>
+    <button id="btn-open-info" class="icon-action-btn glass-panel" title="Metodologi & Panduan">
+      <i class="fas fa-info"></i>
+    </button>
+  </nav>
+
+  <!-- 3. BOTTOM-LEFT: SYNCHRONIZED DYNAMIC LEGEND -->
+  <section id="hud-bottom-left" class="glass-panel">
+    <div class="legend-header">
+      <span class="legend-title" id="legend-dim-title">Legenda: Indeks Gabungan</span>
+      <span class="legend-sub mono" id="legend-total-grid">0 Grid</span>
+    </div>
+    <div class="legend-items" id="dynamic-legend-list"></div>
+  </section>
+
+  <!-- 4. BOTTOM-RIGHT: ANALYTICS DRAWER (KPI + 100% STACKED BAR) -->
+  <aside id="analytics-drawer" class="glass-panel">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <i class="fas fa-chart-pie" style="color:var(--accent-amber);"></i>
+        <span id="drawer-scope-title">Ringkasan Kecamatan Gubeng</span>
+      </div>
+      <span class="mono" style="font-size:10px;color:var(--text-secondary);" id="drawer-kel-badge">6 KELURAHAN</span>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Grid Terfilter</div>
+        <div class="kpi-val" id="kpi-grid-count">0</div>
+        <div class="kpi-note" id="kpi-grid-pct">100% wilayah</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Rerata Skor</div>
+        <div class="kpi-val" id="kpi-avg-score">0.00</div>
+        <div class="kpi-note" id="kpi-avg-label">Indeks 6 Fungsi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Titik Fasilitas</div>
+        <div class="kpi-val" id="kpi-point-count">0</div>
+        <div class="kpi-note" id="kpi-point-note">Aktif di peta</div>
+      </div>
+    </div>
+
+    <!-- 100% Stacked Horizontal Bar Chart for 6 Urban Functions -->
+    <div class="stacked-box">
+      <div class="stacked-head">
+        <h4>Proporsi Klasifikasi 6 Fungsi (100%)</h4>
+        <span>% Grid per Kelas</span>
+      </div>
+      <div class="stacked-rows" id="stacked-bar-container"></div>
+      <div class="mini-legend-strip">
+        <span><i class="swatch-dot" style="background:var(--c-sangat-tinggi)"></i>S. Tinggi</span>
+        <span><i class="swatch-dot" style="background:var(--c-tinggi)"></i>Tinggi</span>
+        <span><i class="swatch-dot" style="background:var(--c-sedang)"></i>Sedang</span>
+        <span><i class="swatch-dot" style="background:var(--c-rendah)"></i>Rendah</span>
+        <span><i class="swatch-dot" style="background:var(--c-sangat-rendah)"></i>S. Rendah</span>
+      </div>
+    </div>
+
+    <!-- Dynamic Analytical Insight -->
+    <div class="insight-box" id="dynamic-insight-text">
+      Memuat sintesis spasial Kecamatan Gubeng...
+    </div>
+  </aside>
+
+  <!-- 5. FLOATING HEXAGON INSPECTOR CARD (BAR + RADAR MODE) -->
+  <div id="hex-inspector" class="glass-panel">
+    <div class="insp-top">
+      <div>
+        <div class="insp-kicker" id="insp-kel-label">KELURAHAN —</div>
+        <h3 class="insp-title" id="insp-hex-id">Grid Heksagon #—</h3>
+      </div>
+      <button class="insp-close" id="btn-close-inspector" title="Tutup Inspector">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="insp-score-row">
+      <div>
+        <div style="font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;">Skor Indeks Gabungan</div>
+        <div class="insp-big-score" id="insp-composite-val">0.00</div>
+      </div>
+      <div class="insp-class-badge" id="insp-composite-class">—</div>
+    </div>
+
+    <div class="insp-mode-bar">
+      <span>Profil 6 Fungsi Perkotaan</span>
+      <div class="mode-switcher">
+        <button class="mode-btn active" data-imode="bar">Bar</button>
+        <button class="mode-btn" data-imode="radar">Radar</button>
+      </div>
+    </div>
+
+    <!-- Mode A: Horizontal Bars + Absolute Count -->
+    <div class="insp-bars" id="insp-bar-view"></div>
+
+    <!-- Mode B: Hexagonal Radar Chart -->
+    <div id="insp-radar-wrap">
+      <svg id="insp-radar-svg" viewBox="0 0 260 220"></svg>
+    </div>
+  </div>
+
+  <!-- 6. METHODOLOGY & GUIDE MODAL -->
+  <div id="info-modal-backdrop">
+    <div class="info-modal glass-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3>Metodologi Evaluasi 15-Minute City — Kec. Gubeng</h3>
+        <button class="insp-close" id="btn-close-info"><i class="fas fa-times"></i></button>
+      </div>
+      <p>
+        Peta interaktif ini mengevaluasi tingkat kesesuaian kawasan permukiman di <strong>Kecamatan Gubeng, Kota Surabaya</strong> (Kelurahan Airlangga, Baratajaya, Gubeng, Kertajaya, Mojo, dan Pucang Sewu) berdasarkan enam fungsi sosial utama dalam konsep <em>15-Minute City</em> (Moreno et al., 2021).
+      </p>
+      <ul>
+        <li><strong>6 Dimensi Sosial:</strong> <em>Living</em> (Hunian), <em>Working</em> (Lapangan Kerja & Perkantoran), <em>Supplying</em> (Perdagangan & Logistik Harian), <em>Caring</em> (Kesehatan & Sosial), <em>Learning</em> (Pendidikan), serta <em>Enjoying</em> (Ruang Terbuka, Rekreasi & Budaya).</li>
+        <li><strong>Klasifikasi Otomatis per Dimensi:</strong> Setiap nilai indeks ternormalisasi (<span class="mono">0.00–1.00</span>) diklasifikasikan menjadi 5 tingkat: <em>Sangat Rendah</em> (&le;0.20), <em>Rendah</em> (0.21–0.40), <em>Sedang</em> (0.41–0.60), <em>Tinggi</em> (0.61–0.80), dan <em>Sangat Tinggi</em> (&gt;0.80).</li>
+        <li><strong>Interaksi Eksplorasi:</strong> Gunakan filter dimensi di kiri atas untuk mengubah pewarnaan heksagon secara dinamis, pilih kelurahan di kanan atas untuk menyaring grid sekaligus titik fasilitas, atau klik heksagon mana pun untuk membandingkan profil fungsi dalam mode <strong>Bar</strong> maupun <strong>Radar</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- QGIS2WEB & OPENLAYERS SCRIPTS -->
+  <script src="resources/qgis2web_expressions.js"></script>
+  <script src="./resources/functions.js"></script>
+  <script src="./resources/ol.js"></script>
+  <script src="./resources/ol-layerswitcher.js"></script>
+
+  <!-- DATA LAYERS (SESUAI EKSPOR QGIS2WEB BARU) -->
+  <script src="layers/Visualisasi_1.js"></script>
+  <script src="layers/Centroids_2.js"></script>
+  <script src="layers/Titik_Sosialintersection_3.js"></script>
+
+  <!-- STYLES -->
+  <script src="styles/Visualisasi_1_style.js"></script>
+  <script src="styles/Centroids_2_style.js"></script>
+  <script src="styles/Titik_Sosialintersection_3_style.js"></script>
+
+  <script src="./layers/layers.js" type="text/javascript"></script>
+  <script src="./resources/Autolinker.min.js"></script>
+  <script src="./resources/qgis2web.js"></script>
+
+  <!-- =========================================================
+       CUSTOM ANALYTICAL & INTERACTIVE CONTROLLER
+  ========================================================= -->
+  <script>
+    (function () {
+      // 1. KONFIGURASI WARNA & METADATA
+      const CLASS_ORDER = ['Sangat Tinggi', 'Tinggi', 'Sedang', 'Rendah', 'Sangat Rendah'];
+      const CLASS_COLORS = {
+        'Sangat Tinggi': '#34D399',
+        'Tinggi':        '#10B981',
+        'Sedang':        '#F59E0B',
+        'Rendah':        '#B45309',
+        'Sangat Rendah': '#334155'
+      };
+      const CLASS_RANGES = {
+        'Sangat Tinggi': '0.81 – 1.00',
+        'Tinggi':        '0.61 – 0.80',
+        'Sedang':        '0.41 – 0.60',
+        'Rendah':        '0.21 – 0.40',
+        'Sangat Rendah': '0.00 – 0.20'
+      };
+
+      const DIMENSIONS = [
+        { key: 'B_Living',    nKey: 'N_Living',    label: 'Living',    color: '#38BDF8', icon: 'fa-home' },
+        { key: 'B_Working',   nKey: 'N_Working',   label: 'Working',   color: '#A78BFA', icon: 'fa-briefcase' },
+        { key: 'B_Supply', nKey: 'N_Supplyin', label: 'Supplying', color: '#F59E0B', icon: 'fa-shopping-bag' },
+        { key: 'B_Carring',    nKey: 'N_Carring',    label: 'Caring',    color: '#FB7185', icon: 'fa-heartbeat' },
+        { key: 'B_Learning',  nKey: 'N_Learning',  label: 'Learning',  color: '#34D399', icon: 'fa-graduation-cap' },
+        { key: 'B_Enjoying',  nKey: 'N_Enjoying',  label: 'Enjoying',  color: '#F472B6', icon: 'fa-tree' }
+      ];
+
+      const DIM_LABELS = {
+        'Class':       'Indeks Gabungan',
+        'B_Living':    'Dimensi Living',
+        'B_Working':   'Dimensi Working',
+        'B_Supply': 'Dimensi Supplying',
+        'B_Carring':    'Dimensi Caring',
+        'B_Learning':  'Dimensi Learning',
+        'B_Enjoying':  'Dimensi Enjoying'
+      };
+
+      // State Aplikasi
+      const state = {
+        activeDim: 'Class',
+        activeClass: 'ALL',
+        activeKel: 'ALL',
+        pointsVisible: false,
+        activePointFuncs: new Set(['Living', 'Working', 'Supplying', 'Caring', 'Learning', 'Enjoying']),
+        selectedFeature: null,
+        inspectorMode: 'bar',
+        initialExtent: null
+      };
+
+      // Helper Klasifikasi Otomatis (Interval Tetap 0.20)
+      function classifyScore(val) {
+        const num = parseFloat(val);
+        if (isNaN(num) || num <= 0.20) return 'Sangat Rendah';
+        if (num <= 0.40) return 'Rendah';
+        if (num <= 0.60) return 'Sedang';
+        if (num <= 0.80) return 'Tinggi';
+        return 'Sangat Tinggi';
+      }
+
+      // Normalisasi label Class bawaan dataset agar konsisten (mis. "Sangat tinggi" -> "Sangat Tinggi")
+      function normalizeClassLabel(raw) {
+        if (!raw) return 'Sangat Rendah';
+        const s = String(raw).trim().toLowerCase();
+        if (s.includes('sangat tinggi')) return 'Sangat Tinggi';
+        if (s.includes('tinggi')) return 'Tinggi';
+        if (s.includes('sedang')) return 'Sedang';
+        if (s.includes('sangat rendah')) return 'Sangat Rendah';
+        if (s.includes('rendah')) return 'Rendah';
+        return 'Sangat Rendah';
+      }
+
+      function getFeatureClassForDim(feature, dimKey) {
+        if (dimKey === 'Class') {
+          return normalizeClassLabel(feature.get('Class'));
+        }
+        return classifyScore(feature.get(dimKey));
+      }
+
+      function computeCompositeScore(feature) {
+        let sum = 0;
+        DIMENSIONS.forEach(d => {
+          sum += (parseFloat(feature.get(d.key)) || 0);
+        });
+        return sum / DIMENSIONS.length;
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16);
+        const g = parseInt(clean.substring(2, 4), 16);
+        const b = parseInt(clean.substring(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      // 2. TUNGGU INISIALISASI MAP DARI qgis2web.js
+      function initDashboard() {
+        if (typeof map === 'undefined' || typeof lyr_Visualisasi_1 === 'undefined') {
+          setTimeout(initDashboard, 100);
+          return;
+        }
+
+        const hexSource = lyr_Visualisasi_1.getSource();
+        const ptSource = (typeof lyr_Titik_Sosialintersection_3 !== 'undefined')
+          ? lyr_Titik_Sosialintersection_3.getSource()
+          : null;
+        const centroidSource = (typeof lyr_Centroids_2 !== 'undefined')
+          ? lyr_Centroids_2.getSource()
+          : null;
+
+        // Simpan extent awal peta
+        state.initialExtent = hexSource.getExtent().slice();
+
+        // Pre-compute indeks gabungan & kelas tiap dimensi di memori agar super cepat
+        hexSource.getFeatures().forEach((f, idx) => {
+          f.set('_uid', idx + 1);
+          f.set('_composite', computeCompositeScore(f));
+          f.set('_normClass', normalizeClassLabel(f.get('Class')));
+          DIMENSIONS.forEach(d => {
+            f.set('_cls_' + d.key, classifyScore(f.get(d.key)));
+          });
+        });
+
+        // 3. DYNAMIC STYLING FUNCTION UNTUK HEXAGON LAYER
+        const styleCache = {};
+        lyr_Visualisasi_1.setStyle(function (feature) {
+          const kel = String(feature.get('KEL') || '').trim();
+          const dimClass = state.activeDim === 'Class'
+            ? feature.get('_normClass')
+            : feature.get('_cls_' + state.activeDim);
+
+          const matchKel = (state.activeKel === 'ALL' || kel.toLowerCase() === state.activeKel.toLowerCase());
+          const matchClass = (state.activeClass === 'ALL' || dimClass === state.activeClass);
+          const isSelected = (state.selectedFeature && state.selectedFeature === feature);
+
+          // Jika tidak lolos filter kelurahan/kelas, buat sangat redup (ghosted) agar konteks spasial tetap terjaga
+          if (!matchKel || !matchClass) {
+            const ghostKey = 'ghost_' + (matchKel ? '1' : '0');
+            if (!styleCache[ghostKey]) {
+              styleCache[ghostKey] = new ol.style.Style({
+                fill: new ol.style.Fill({ color: matchKel ? 'rgba(255, 255, 255, 0.02)' : 'rgba(11, 13, 17, 0.35)' }),
+                stroke: new ol.style.Stroke({ color: 'rgba(255, 255, 255, 0.05)', width: 0.6 })
+              });
+            }
+            return styleCache[ghostKey];
+          }
+
+          if (isSelected) {
+            const baseHex = CLASS_COLORS[dimClass] || '#F59E0B';
+            return new ol.style.Style({
+              fill: new ol.style.Fill({ color: hexToRgba(baseHex, 0.85) }),
+              stroke: new ol.style.Stroke({ color: '#FFFFFF', width: 2.6 }),
+              zIndex: 100
+            });
+          }
+
+          const cacheKey = dimClass;
+          if (!styleCache[cacheKey]) {
+            const fillHex = CLASS_COLORS[dimClass] || '#334155';
+            styleCache[cacheKey] = new ol.style.Style({
+              fill: new ol.style.Fill({ color: hexToRgba(fillHex, 0.68) }),
+              stroke: new ol.style.Stroke({ color: 'rgba(11, 13, 17, 0.72)', width: 1.0 })
+            });
+          }
+          return styleCache[cacheKey];
+        });
+
+        // 4. DYNAMIC STYLING UNTUK TITIK FASILITAS (GANDA: KATEGORI x KELURAHAN)
+        if (typeof lyr_Titik_Sosialintersection_3 !== 'undefined') {
+          const ptStyleCache = {};
+          const funcColorMap = {
+            'Living': '#38BDF8',
+            'Working': '#A78BFA',
+            'Supplying': '#F59E0B',
+            'Caring': '#FB7185',
+            'Learning': '#34D399',
+            'Enjoying': '#F472B6'
+          };
+
+          lyr_Titik_Sosialintersection_3.setStyle(function (feature) {
+            if (!state.pointsVisible) return null;
+
+            const fn = String(feature.get('SOCIAL_FUNCTION') || '').trim();
+            const desa = String(feature.get('DESA') || '').trim();
+
+            if (!state.activePointFuncs.has(fn)) return null;
+            if (state.activeKel !== 'ALL' && desa.toLowerCase() !== state.activeKel.toLowerCase()) {
+              return null;
+            }
+
+            if (!ptStyleCache[fn]) {
+              const col = funcColorMap[fn] || '#FFFFFF';
+              ptStyleCache[fn] = new ol.style.Style({
+                image: new ol.style.Circle({
+                  radius: fn === 'Living' ? 2.4 : 4.2,
+                  fill: new ol.style.Fill({ color: col }),
+                  stroke: new ol.style.Stroke({ color: '#0B0D11', width: 1 })
+                })
+              });
+            }
+            return ptStyleCache[fn];
+          });
+        }
+
+        // 5. STYLING LABEL CENTROID KELURAHAN YANG ELEGAN
+        if (typeof lyr_Centroids_2 !== 'undefined') {
+          lyr_Centroids_2.setStyle(function (feature) {
+            const nama = String(feature.get('DESA') || '').toUpperCase();
+            const isSelectedKel = (state.activeKel !== 'ALL' && nama === state.activeKel.toUpperCase());
+            return new ol.style.Style({
+              text: new ol.style.Text({
+                text: nama,
+                font: isSelectedKel ? '700 12px Inter, sans-serif' : '600 10.5px Inter, sans-serif',
+                fill: new ol.style.Fill({ color: isSelectedKel ? '#F59E0B' : 'rgba(243, 245, 248, 0.78)' }),
+                stroke: new ol.style.Stroke({ color: 'rgba(11, 13, 17, 0.92)', width: 3.2 }),
+                overflow: true
+              })
+            });
+          });
+        }
+
+        // 6. UPDATE SELURUH KOMPONEN ANALITIK, LEGENDA, KPI, & 100% STACKED BAR
+        function refreshDashboard() {
+          lyr_Visualisasi_1.changed();
+          if (typeof lyr_Titik_Sosialintersection_3 !== 'undefined') lyr_Titik_Sosialintersection_3.changed();
+          if (typeof lyr_Centroids_2 !== 'undefined') lyr_Centroids_2.changed();
+
+          const allHex = hexSource.getFeatures();
+          // Filter berdasarkan kelurahan dulu untuk basis statistik wilayah
+          const kelHex = allHex.filter(f => {
+            if (state.activeKel === 'ALL') return true;
+            return String(f.get('KEL') || '').trim().toLowerCase() === state.activeKel.toLowerCase();
+          });
+
+          // Hitung distribusi kelas untuk dimensi yang sedang aktif di peta (untuk Legenda Dinamis)
+          const dimCounts = {
+            'Sangat Tinggi': 0,
+            'Tinggi': 0,
+            'Sedang': 0,
+            'Rendah': 0,
+            'Sangat Rendah': 0
+          };
+
+          let activeFilteredCount = 0;
+          let scoreSum = 0;
+
+          kelHex.forEach(f => {
+            const cls = state.activeDim === 'Class'
+              ? f.get('_normClass')
+              : f.get('_cls_' + state.activeDim);
+            if (dimCounts[cls] !== undefined) dimCounts[cls]++;
+
+            if (state.activeClass === 'ALL' || cls === state.activeClass) {
+              activeFilteredCount++;
+              const val = state.activeDim === 'Class'
+                ? f.get('_composite')
+                : (parseFloat(f.get(state.activeDim)) || 0);
+              scoreSum += val;
+            }
+          });
+
+          // Render Legenda Dinamis
+          document.getElementById('legend-dim-title').textContent = 'Legenda: ' + DIM_LABELS[state.activeDim];
+          document.getElementById('legend-total-grid').textContent = kelHex.length + ' Grid';
+
+          const legendList = document.getElementById('dynamic-legend-list');
+          legendList.innerHTML = CLASS_ORDER.map(cls => {
+            const cnt = dimCounts[cls] || 0;
+            const pct = kelHex.length ? Math.round((cnt / kelHex.length) * 100) : 0;
+            return `
+              <div class="legend-row">
+                <div class="legend-left">
+                  <span class="legend-box" style="background:${CLASS_COLORS[cls]}"></span>
+                  <span>${cls} <span style="color:var(--text-muted);font-size:9.5px;">(${CLASS_RANGES[cls]})</span></span>
+                </div>
+                <span class="legend-count">${cnt} (${pct}%)</span>
+              </div>
+            `;
+          }).join('');
+
+          // Hitung Titik Fasilitas Aktif
+          let visiblePts = 0;
+          if (ptSource && state.pointsVisible) {
+            ptSource.getFeatures().forEach(pf => {
+              const fn = String(pf.get('SOCIAL_FUNCTION') || '').trim();
+              const desa = String(pf.get('DESA') || '').trim();
+              if (!state.activePointFuncs.has(fn)) return;
+              if (state.activeKel !== 'ALL' && desa.toLowerCase() !== state.activeKel.toLowerCase()) return;
+
+              const geom = pf.getGeometry();
+              if (geom && geom.getType() === 'MultiPoint') {
+                visiblePts += geom.getCoordinates().length;
+              } else {
+                visiblePts += 1;
+              }
+            });
+          }
+
+          // Update KPI Cards
+          const scopeName = state.activeKel === 'ALL' ? 'Kecamatan Gubeng' : 'Kelurahan ' + state.activeKel;
+          document.getElementById('drawer-scope-title').textContent = 'Ringkasan ' + scopeName;
+          document.getElementById('drawer-kel-badge').textContent = state.activeKel === 'ALL' ? '6 KELURAHAN' : state.activeKel.toUpperCase();
+
+          document.getElementById('kpi-grid-count').textContent = activeFilteredCount;
+          const pctScope = allHex.length ? Math.round((activeFilteredCount / allHex.length) * 100) : 0;
+          document.getElementById('kpi-grid-pct').textContent = pctScope + '% dari total grid';
+
+          const avgScore = activeFilteredCount > 0 ? (scoreSum / activeFilteredCount) : 0;
+          document.getElementById('kpi-avg-score').textContent = avgScore.toFixed(2);
+          document.getElementById('kpi-avg-label').textContent = classifyScore(avgScore);
+
+          document.getElementById('kpi-point-count').textContent = visiblePts.toLocaleString('id-ID');
+          document.getElementById('kpi-point-note').textContent = state.pointsVisible ? `${state.activePointFuncs.size} kategori aktif` : 'Layer titik nonaktif';
+
+          // Render 100% Stacked Horizontal Bar Chart untuk 6 Dimensi (dalam lingkup kelurahan terpilih)
+          const stackedContainer = document.getElementById('stacked-bar-container');
+          let bestDim = { label: '-', highPct: -1 };
+          let weakestDim = { label: '-', lowPct: -1 };
+
+          stackedContainer.innerHTML = DIMENSIONS.map(d => {
+            const counts = { 'Sangat Tinggi': 0, 'Tinggi': 0, 'Sedang': 0, 'Rendah': 0, 'Sangat Rendah': 0 };
+            kelHex.forEach(f => {
+              const c = f.get('_cls_' + d.key);
+              if (counts[c] !== undefined) counts[c]++;
+            });
+
+            const total = kelHex.length || 1;
+            const highShare = Math.round(((counts['Sangat Tinggi'] + counts['Tinggi']) / total) * 100);
+            const lowShare = Math.round(((counts['Rendah'] + counts['Sangat Rendah']) / total) * 100);
+
+            if (highShare > bestDim.highPct) bestDim = { label: d.label, highPct: highShare };
+            if (lowShare > weakestDim.lowPct) weakestDim = { label: d.label, lowPct: lowShare };
+
+            const segments = CLASS_ORDER.map(cls => {
+              const w = (counts[cls] / total) * 100;
+              if (w <= 0) return '';
+              return `<div class="s-seg" style="width:${w.toFixed(2)}%;background:${CLASS_COLORS[cls]};" title="${d.label} — ${cls}: ${counts[cls]} grid (${w.toFixed(1)}%)"></div>`;
+            }).join('');
+
+            return `
+              <div class="s-row">
+                <div class="s-row-meta">
+                  <span class="s-row-name"><i class="fas ${d.icon}" style="color:${d.color};width:12px;"></i> ${d.label}</span>
+                  <span class="s-row-dom">${highShare}% Tinggi+</span>
+                </div>
+                <div class="s-bar-track">${segments}</div>
+              </div>
+            `;
+          }).join('');
+
+          // Update Sintesis Analitis Otomatis
+          document.getElementById('dynamic-insight-text').innerHTML = `
+            Pada cakupan <strong>${scopeName}</strong> (${kelHex.length} grid), fungsi <strong>${bestDim.label}</strong> memiliki ketersediaan tertinggi dengan <strong>${bestDim.highPct}%</strong> grid berkelas Tinggi–Sangat Tinggi. Sebaliknya, fungsi <strong>${weakestDim.label}</strong> menunjukkan kesenjangan terbesar dengan <strong>${weakestDim.lowPct}%</strong> grid pada kategori Rendah–Sangat Rendah.
+          `;
+        }
+
+        // 7. HEXAGON INSPECTOR CARD (BAR + RADAR MODE)
+        function renderInspector(feature) {
+          if (!feature) {
+            document.getElementById('hex-inspector').classList.remove('visible');
+            return;
+          }
+
+          const kel = feature.get('KEL') || 'Tidak Diketahui';
+          const uid = feature.get('_uid') || '—';
+          const comp = feature.get('_composite') || 0;
+          const compCls = feature.get('_normClass') || classifyScore(comp);
+
+          document.getElementById('insp-kel-label').textContent = 'KELURAHAN ' + String(kel).toUpperCase();
+          document.getElementById('insp-hex-id').textContent = 'Grid Heksagon #' + uid;
+          document.getElementById('insp-composite-val').textContent = comp.toFixed(3);
+
+          const badge = document.getElementById('insp-composite-class');
+          badge.textContent = compCls;
+          const badgeCol = CLASS_COLORS[compCls] || '#10B981';
+          badge.style.color = badgeCol;
+          badge.style.background = hexToRgba(badgeCol, 0.16);
+          badge.style.borderColor = hexToRgba(badgeCol, 0.4);
+
+          // Render Mode A: Horizontal Bars
+          const barWrap = document.getElementById('insp-bar-view');
+          barWrap.innerHTML = DIMENSIONS.map(d => {
+            const val = parseFloat(feature.get(d.key)) || 0;
+            const nCnt = feature.get(d.nKey) ?? 0;
+            const pct = Math.min(100, Math.max(0, val * 100));
+            return `
+              <div class="ib-row">
+                <div class="ib-meta">
+                  <span style="color:var(--text-primary);font-weight:500;">
+                    <i class="fas ${d.icon}" style="color:${d.color};width:14px;"></i> ${d.label}
+                  </span>
+                  <span class="mono" style="color:var(--text-secondary);">
+                    <strong style="color:var(--text-primary);">${val.toFixed(2)}</strong>
+                    <span style="font-size:10px;color:var(--text-muted);">(${nCnt} titik)</span>
+                  </span>
+                </div>
+                <div class="ib-track">
+                  <div class="ib-fill" style="width:${pct.toFixed(1)}%;background:${d.color};"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          // Render Mode B: Hexagonal Radar Chart (SVG)
+          renderRadarChart(feature);
+
+          // Toggle Visibility sesuai mode aktif
+          if (state.inspectorMode === 'bar') {
+            document.getElementById('insp-bar-view').style.display = 'flex';
+            document.getElementById('insp-radar-wrap').style.display = 'none';
+          } else {
+            document.getElementById('insp-bar-view').style.display = 'none';
+            document.getElementById('insp-radar-wrap').style.display = 'flex';
+          }
+
+          document.getElementById('hex-inspector').classList.add('visible');
+        }
+
+        function renderRadarChart(feature) {
+          const svg = document.getElementById('insp-radar-svg');
+          const cx = 130, cy = 110, maxR = 72;
+          const n = DIMENSIONS.length;
+          const rings = [0.25, 0.5, 0.75, 1.0];
+
+          let svgHtml = '';
+
+          // Concentric web polygons
+          rings.forEach(rFrac => {
+            const pts = [];
+            for (let i = 0; i < n; i++) {
+              const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
+              const x = cx + maxR * rFrac * Math.cos(angle);
+              const y = cy + maxR * rFrac * Math.sin(angle);
+              pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+            }
+            svgHtml += `<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+          });
+
+          // Axis spokes & labels
+          const dataPts = [];
+          DIMENSIONS.forEach((d, i) => {
+            const angle = (Math.PI * 2 * i / n) - Math.PI / 2;
+            const ax = cx + maxR * Math.cos(angle);
+            const ay = cy + maxR * Math.sin(angle);
+            svgHtml += `<line x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`;
+
+            const val = Math.min(1, Math.max(0, parseFloat(feature.get(d.key)) || 0));
+            const vx = cx + maxR * val * Math.cos(angle);
+            const vy = cy + maxR * val * Math.sin(angle);
+            dataPts.push({ x: vx, y: vy, color: d.color, val: val });
+
+            const lx = cx + (maxR + 20) * Math.cos(angle);
+            const ly = cy + (maxR + 16) * Math.sin(angle);
+            svgHtml += `
+              <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
+                    fill="#E2E8F0" font-size="9.5" font-weight="600" font-family="Inter, sans-serif">
+                ${d.label} (${val.toFixed(2)})
+              </text>
+            `;
+          });
+
+          // Data polygon
+          const polyStr = dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+          svgHtml += `
+            <polygon points="${polyStr}" fill="rgba(245, 158, 11, 0.28)" stroke="#F59E0B" stroke-width="2"/>
+          `;
+
+          // Vertex dots
+          dataPts.forEach(p => {
+            svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${p.color}" stroke="#0B0D11" stroke-width="1.2"/>`;
+          });
+
+          svg.innerHTML = svgHtml;
+        }
+
+        // 8. INTERAKSI PETA: CLICK & HOVER TOOLTIP
+        const tooltipEl = document.getElementById('hover-tooltip');
+
+        map.on('pointermove', function (evt) {
+          if (evt.dragging) {
+            tooltipEl.style.display = 'none';
+            return;
+          }
+          const pixel = map.getEventPixel(evt.originalEvent);
+          let hitHex = null;
+          map.forEachFeatureAtPixel(pixel, function (feat, layer) {
+            if (layer === lyr_Visualisasi_1) {
+              hitHex = feat;
+              return true;
+            }
+          });
+
+          if (hitHex) {
+            map.getTargetElement().style.cursor = 'pointer';
+            const kel = hitHex.get('KEL') || '—';
+            const uid = hitHex.get('_uid');
+            const activeVal = state.activeDim === 'Class'
+              ? hitHex.get('_composite').toFixed(2)
+              : (parseFloat(hitHex.get(state.activeDim)) || 0).toFixed(2);
+            const activeCls = state.activeDim === 'Class'
+              ? hitHex.get('_normClass')
+              : hitHex.get('_cls_' + state.activeDim);
+
+            tooltipEl.innerHTML = `
+              <div style="font-weight:700;color:#F59E0B;">Grid #${uid} • ${kel}</div>
+              <div style="margin-top:2px;color:#CBD5E1;">${DIM_LABELS[state.activeDim]}: <strong class="mono" style="color:#fff;">${activeVal}</strong> (${activeCls})</div>
+            `;
+            tooltipEl.style.left = (evt.originalEvent.clientX + 14) + 'px';
+            tooltipEl.style.top = (evt.originalEvent.clientY + 14) + 'px';
+            tooltipEl.style.display = 'block';
+          } else {
+            map.getTargetElement().style.cursor = '';
+            tooltipEl.style.display = 'none';
+          }
+        });
+
+        map.on('singleclick', function (evt) {
+          let clickedHex = null;
+          map.forEachFeatureAtPixel(evt.pixel, function (feat, layer) {
+            if (layer === lyr_Visualisasi_1) {
+              clickedHex = feat;
+              return true;
+            }
+          });
+
+          state.selectedFeature = clickedHex;
+          lyr_Visualisasi_1.changed();
+          renderInspector(clickedHex);
+        });
+
+        // 9. EVENT LISTENERS UI CONTROLS
+        // A. Dimensi Choropleth
+        document.querySelectorAll('#dim-selector .dim-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#dim-selector .dim-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.activeDim = btn.dataset.dim;
+            document.getElementById('active-dim-tag').textContent = DIM_LABELS[state.activeDim];
+            refreshDashboard();
+          });
+        });
+
+        // B. Filter Klasifikasi Grid
+        document.querySelectorAll('#class-filter-group .class-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            document.querySelectorAll('#class-filter-group .class-pill').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            state.activeClass = pill.dataset.class;
+            refreshDashboard();
+          });
+        });
+
+        // C. Toggle & Filter Kategori Titik Fasilitas
+        const togglePointsEl = document.getElementById('toggle-points');
+        const ptChips = document.querySelectorAll('#point-cat-filters .pt-chip');
+
+        togglePointsEl.addEventListener('change', () => {
+          state.pointsVisible = togglePointsEl.checked;
+          ptChips.forEach(c => c.classList.toggle('disabled-panel', !state.pointsVisible));
+          refreshDashboard();
+        });
+
+        ptChips.forEach(chip => {
+          chip.addEventListener('click', () => {
+            const fn = chip.dataset.func;
+            if (state.activePointFuncs.has(fn)) {
+              state.activePointFuncs.delete(fn);
+              chip.classList.remove('active');
+            } else {
+              state.activePointFuncs.add(fn);
+              chip.classList.add('active');
+            }
+            refreshDashboard();
+          });
+        });
+
+        // D. Navigasi & Filter Kelurahan (Memfilter Hexagon + Titik + Zoom ke Extent Kelurahan)
+        document.querySelectorAll('#kelurahan-nav .kel-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#kelurahan-nav .kel-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.activeKel = btn.dataset.kel;
+
+            // Tutup inspector jika grid terpilih berada di luar kelurahan baru
+            if (state.selectedFeature && state.activeKel !== 'ALL') {
+              const selKel = String(state.selectedFeature.get('KEL') || '').trim().toLowerCase();
+              if (selKel !== state.activeKel.toLowerCase()) {
+                state.selectedFeature = null;
+                renderInspector(null);
+              }
+            }
+
+            refreshDashboard();
+
+            // Fly-to ke batas heksagon kelurahan terpilih
+            if (state.activeKel === 'ALL') {
+              map.getView().fit(state.initialExtent, { duration: 650, padding: [60, 410, 60, 370] });
+            } else {
+              const extent = ol.extent.createEmpty();
+              hexSource.getFeatures().forEach(f => {
+                if (String(f.get('KEL') || '').trim().toLowerCase() === state.activeKel.toLowerCase()) {
+                  ol.extent.extend(extent, f.getGeometry().getExtent());
+                }
+              });
+              if (!ol.extent.isEmpty(extent)) {
+                map.getView().fit(extent, { duration: 650, padding: [80, 420, 80, 380], maxZoom: 16 });
+              }
+            }
+          });
+        });
+
+        // E. Switcher Mode Inspector (Bar vs Radar) & Tombol Tutup
+        document.querySelectorAll('.mode-switcher .mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.mode-switcher .mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.inspectorMode = btn.dataset.imode;
+            if (state.selectedFeature) renderInspector(state.selectedFeature);
+          });
+        });
+
+        document.getElementById('btn-close-inspector').addEventListener('click', () => {
+          state.selectedFeature = null;
+          lyr_Visualisasi_1.changed();
+          renderInspector(null);
+        });
+
+        // F. Reset View & Filter Button
+        document.getElementById('btn-reset-view').addEventListener('click', () => {
+          state.activeDim = 'Class';
+          state.activeClass = 'ALL';
+          state.activeKel = 'ALL';
+          state.selectedFeature = null;
+          renderInspector(null);
+
+          document.querySelectorAll('#dim-selector .dim-btn').forEach(b => b.classList.toggle('active', b.dataset.dim === 'Class'));
+          document.getElementById('active-dim-tag').textContent = DIM_LABELS['Class'];
+          document.querySelectorAll('#class-filter-group .class-pill').forEach(p => p.classList.toggle('active', p.dataset.class === 'ALL'));
+          document.querySelectorAll('#kelurahan-nav .kel-btn').forEach(b => b.classList.toggle('active', b.dataset.kel === 'ALL'));
+
+          refreshDashboard();
+          map.getView().fit(state.initialExtent, { duration: 650, padding: [50, 410, 50, 370] });
+        });
+
+        // G. Toggle Analytics Drawer
+        const drawerEl = document.getElementById('analytics-drawer');
+        const toggleDrawerBtn = document.getElementById('btn-toggle-drawer');
+        toggleDrawerBtn.addEventListener('click', () => {
+          const isCollapsed = drawerEl.classList.toggle('collapsed');
+          toggleDrawerBtn.classList.toggle('active-toggle', !isCollapsed);
+        });
+
+        // H. Info Modal
+        const modalBackdrop = document.getElementById('info-modal-backdrop');
+        document.getElementById('btn-open-info').addEventListener('click', () => modalBackdrop.classList.add('open'));
+        document.getElementById('btn-close-info').addEventListener('click', () => modalBackdrop.classList.remove('open'));
+        modalBackdrop.addEventListener('click', (e) => {
+          if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+        });
+
+        // Jalankan render awal
+        refreshDashboard();
+      }
+
+      initDashboard();
+    })();
+  </script>
+</body>
+</html>
