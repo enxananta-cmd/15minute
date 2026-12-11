@@ -6,12 +6,15 @@
   <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Urban 15-Minute Accessibility Dashboard — Kecamatan Gubeng</title>
+  <title>Urban 15-Minute Accessibility Dashboard — Kecamatan Gubeng (2D/3D)</title>
 
   <link rel="stylesheet" href="./resources/ol.css">
   <link rel="stylesheet" href="resources/fontawesome-all.min.css">
   <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
   <link rel="stylesheet" href="./resources/qgis2web.css">
+
+  <!-- MapLibre GL JS untuk Render 3D Extrusion -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,18 +79,26 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* Fullscreen Map Canvas */
-    #map {
+    /* Fullscreen 2D & 3D Map Canvases */
+    #map, #map-3d {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       height: 100dvh;
-      z-index: 1;
       background: #0B0D11;
     }
 
-    .ol-attribution, .ol-zoom, .layer-switcher {
+    #map {
+      z-index: 1;
+    }
+
+    #map-3d {
+      z-index: 2;
+      display: none;
+    }
+
+    .ol-attribution, .ol-zoom, .layer-switcher, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right {
       display: none !important;
     }
 
@@ -101,9 +112,71 @@
       box-shadow: var(--shadow-glass);
     }
 
-    /* Hide mobile-only elements on desktop */
     .mobile-only {
       display: none;
+    }
+
+    /* =========================================================
+       2D / 3D SEGMENTED SWITCHER
+    ========================================================= */
+    .view-mode-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .vm-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .vm-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .vm-btn.active {
+      background: var(--accent-emerald);
+      color: #0B0D11;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+
+    /* 3D Camera Hint Pill */
+    #hint-3d-pill {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(11, 13, 17, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.6);
+      white-space: nowrap;
+    }
+
+    #hint-3d-pill strong {
+      color: var(--accent-emerald);
     }
 
     /* =========================================================
@@ -397,17 +470,17 @@
       z-index: 20;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
       justify-content: flex-end;
-      max-width: calc(100vw - 390px);
+      max-width: calc(100vw - 380px);
     }
 
     .nav-strip {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px 6px;
+      gap: 3px;
+      padding: 4px 6px;
       border-radius: 999px;
     }
 
@@ -417,7 +490,7 @@
       color: var(--text-secondary);
       font-size: 11px;
       font-weight: 500;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.16s ease;
@@ -437,14 +510,14 @@
     }
 
     .icon-action-btn {
-      width: 36px;
-      height: 36px;
+      width: 35px;
+      height: 35px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: var(--text-primary);
-      font-size: 13px;
+      font-size: 12.5px;
       cursor: pointer;
       transition: all 0.16s ease;
       flex-shrink: 0;
@@ -990,6 +1063,12 @@
         display: none !important;
       }
 
+      #hint-3d-pill {
+        bottom: 104px;
+        font-size: 10px;
+        padding: 5px 11px;
+      }
+
       /* 1. Compact Mobile Top Header + Horizontal Kelurahan Strip */
       #mobile-top-bar {
         display: flex;
@@ -1008,7 +1087,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
       }
 
       .m-title-wrap {
@@ -1029,7 +1108,7 @@
       }
 
       .m-title {
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 700;
         color: var(--text-primary);
         white-space: nowrap;
@@ -1040,14 +1119,19 @@
       .m-actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         flex-shrink: 0;
       }
 
+      .m-actions .vm-btn {
+        padding: 4px 8px;
+        font-size: 10px;
+      }
+
       .m-actions .icon-action-btn {
-        width: 32px;
-        height: 32px;
-        font-size: 12px;
+        width: 30px;
+        height: 30px;
+        font-size: 11px;
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
       }
@@ -1079,7 +1163,6 @@
         border-color: var(--accent-amber);
       }
 
-      /* Hide separate desktop HUD panels because their controls live inside the mobile bottom sheet */
       #hud-top-left,
       #hud-top-right,
       #hud-bottom-left,
@@ -1105,7 +1188,6 @@
         border-top: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 20px 20px 0 0;
         box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.78);
-        /* Minimized state: leaves ~96px peeking at the bottom so user clearly sees the drawer */
         transform: translateY(calc(100% - 96px));
         transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
       }
@@ -1222,7 +1304,7 @@
         display: flex;
       }
 
-      /* 3. Mobile Hexagon Inspector Card (Bottom Sheet Overlay) */
+      /* 3. Mobile Hexagon Inspector Card */
       #hex-inspector {
         top: auto;
         bottom: 0;
@@ -1246,8 +1328,15 @@
 </head>
 <body>
 
-  <!-- FULLSCREEN MAP -->
+  <!-- FULLSCREEN 2D & 3D MAPS -->
   <div id="map"></div>
+  <div id="map-3d"></div>
+
+  <!-- 3D CAMERA GESTURE HINT -->
+  <div id="hint-3d-pill">
+    <i class="fas fa-cube" style="color:var(--accent-emerald);"></i>
+    <span>Mode <strong>3D Extrusion</strong>: Tinggi balok = Skor Dimensi • Klik kanan / 2 jari untuk memutar sudut</span>
+  </div>
 
   <!-- HOVER TOOLTIP (DESKTOP) -->
   <div id="hover-tooltip"></div>
@@ -1262,6 +1351,10 @@
         <div class="m-title">Aksesibilitas Perkotaan Gubeng</div>
       </div>
       <div class="m-actions">
+        <div class="view-mode-switch glass-panel" id="m-view-mode-switch">
+          <button class="vm-btn active" data-vmode="2d">2D</button>
+          <button class="vm-btn" data-vmode="3d"><i class="fas fa-cube"></i> 3D</button>
+        </div>
         <button id="m-btn-reset" class="icon-action-btn" title="Reset Peta & Filter">
           <i class="fas fa-compress-arrows-alt"></i>
         </button>
@@ -1285,7 +1378,6 @@
        MOBILE PEEKING BOTTOM SHEET (VISIBLE ONLY ON <= 768px)
   ========================================================= -->
   <section id="mobile-sheet" class="mobile-only">
-    <!-- Peeking Handle Bar (Always Visible at Bottom) -->
     <div class="m-sheet-handle-area" id="m-sheet-toggle">
       <div class="m-drag-pill"></div>
       <div class="m-peek-bar">
@@ -1303,16 +1395,13 @@
       </div>
     </div>
 
-    <!-- Navigation Tabs Inside Sheet -->
     <div class="m-sheet-tabs">
       <button class="m-tab-btn active" data-mtab="filter"><i class="fas fa-layer-group"></i> Filter Peta</button>
       <button class="m-tab-btn" data-mtab="stats"><i class="fas fa-chart-bar"></i> Statistik</button>
       <button class="m-tab-btn" data-mtab="legend"><i class="fas fa-list-ul"></i> Legenda</button>
     </div>
 
-    <!-- Scrollable Sheet Content -->
     <div id="mobile-sheet-body">
-      <!-- TAB 1: FILTER DIMENSI, KELAS & TITIK -->
       <div class="m-tab-pane active" id="mtab-filter">
         <div>
           <div class="section-label">
@@ -1370,7 +1459,6 @@
         </div>
       </div>
 
-      <!-- TAB 2: STATISTIK KPI & 100% STACKED BAR -->
       <div class="m-tab-pane" id="mtab-stats">
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -1410,7 +1498,6 @@
         </div>
       </div>
 
-      <!-- TAB 3: LEGENDA DINAMIS -->
       <div class="m-tab-pane" id="mtab-legend">
         <div class="stacked-box">
           <div class="legend-header">
@@ -1420,7 +1507,7 @@
           <div class="legend-items" id="m-dynamic-legend-list"></div>
         </div>
         <p style="font-size:11px;color:var(--text-secondary);line-height:1.5;">
-          <strong>Tips Mobile:</strong> Tutup laci ini ke bawah lalu ketuk salah satu sel heksagon di peta untuk melihat grafik profil <em>Bar</em> dan <em>Radar</em> sel tersebut.
+          <strong>Tips Mode 3D:</strong> Ketuk tombol <strong>3D</strong> di kanan atas untuk melihat tinggi balok heksagon secara dinamis sesuai dimensi yang dipilih.
         </p>
       </div>
     </div>
@@ -1495,7 +1582,7 @@
     </div>
   </aside>
 
-  <!-- 2. TOP-RIGHT: KELURAHAN NAVIGATOR & ACTION BUTTONS -->
+  <!-- 2. TOP-RIGHT: KELURAHAN NAVIGATOR, 2D/3D SWITCHER & ACTION BUTTONS -->
   <nav id="hud-top-right" class="desktop-only">
     <div class="nav-strip glass-panel" id="kelurahan-nav">
       <button class="kel-btn active" data-kel="ALL">Semua Kelurahan</button>
@@ -1507,7 +1594,12 @@
       <button class="kel-btn" data-kel="Pucang Sewu">Pucang Sewu</button>
     </div>
 
-    <button id="btn-reset-view" class="icon-action-btn glass-panel" title="Reset Zoom & Filter">
+    <div class="view-mode-switch glass-panel" id="view-mode-switch" title="Beralih antara Tampilan Peta Datar (2D) dan Ekstrusi Tinggi Dinamis (3D)">
+      <button class="vm-btn active" data-vmode="2d">2D</button>
+      <button class="vm-btn" data-vmode="3d"><i class="fas fa-cube"></i> 3D</button>
+    </div>
+
+    <button id="btn-reset-view" class="icon-action-btn glass-panel" title="Reset Zoom, Sudut & Filter">
       <i class="fas fa-compress-arrows-alt"></i>
     </button>
     <button id="btn-toggle-drawer" class="icon-action-btn glass-panel active-toggle" title="Buka / Tutup Panel Statistik">
@@ -1622,8 +1714,8 @@
       </p>
       <ul>
         <li><strong>6 Dimensi Sosial:</strong> <em>Living</em> (Hunian), <em>Working</em> (Lapangan Kerja & Perkantoran), <em>Supplying</em> (Perdagangan & Logistik Harian), <em>Caring</em> (Kesehatan & Sosial), <em>Learning</em> (Pendidikan), serta <em>Enjoying</em> (Ruang Terbuka, Rekreasi & Budaya).</li>
+        <li><strong>Visualisasi 2D & 3D Dinamis:</strong> Gunakan tombol <strong>2D | 3D</strong> di kanan atas untuk beralih antara peta koroplet datar dan ekstrusi balok 3D, di mana ketinggian setiap heksagon secara otomatis mengikuti skor dimensi yang sedang dipilih.</li>
         <li><strong>Klasifikasi Otomatis per Dimensi:</strong> Setiap nilai indeks ternormalisasi (<span class="mono">0.00–1.00</span>) diklasifikasikan menjadi 5 tingkat: <em>Sangat Rendah</em> (&le;0.20), <em>Rendah</em> (0.21–0.40), <em>Sedang</em> (0.41–0.60), <em>Tinggi</em> (0.61–0.80), dan <em>Sangat Tinggi</em> (&gt;0.80).</li>
-        <li><strong>Interaksi Eksplorasi:</strong> Gunakan filter dimensi untuk mengubah pewarnaan heksagon secara dinamis, pilih kelurahan untuk menyaring grid sekaligus titik fasilitas, atau klik heksagon mana pun untuk membandingkan profil fungsi dalam mode <strong>Bar</strong> maupun <strong>Radar</strong>.</li>
       </ul>
     </div>
   </div>
@@ -1633,6 +1725,9 @@
   <script src="./resources/functions.js"></script>
   <script src="./resources/ol.js"></script>
   <script src="./resources/ol-layerswitcher.js"></script>
+
+  <!-- MapLibre GL JS CDN -->
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
   <!-- DATA LAYERS -->
   <script src="layers/Visualisasi_1.js"></script>
@@ -1649,7 +1744,7 @@
   <script src="./resources/qgis2web.js"></script>
 
   <!-- =========================================================
-       CUSTOM ANALYTICAL & INTERACTIVE CONTROLLER (DESKTOP + MOBILE)
+       HYBRID 2D (OPENLAYERS) + 3D (MAPLIBRE EXTRUSION) CONTROLLER
   ========================================================= -->
   <script>
     (function () {
@@ -1688,17 +1783,38 @@
         'B_Enjoying': 'Dimensi Enjoying'
       };
 
+      const FUNC_COLOR_MAP = {
+        'Living': '#38BDF8',
+        'Working': '#A78BFA',
+        'Supplying': '#F59E0B',
+        'Caring': '#FB7185',
+        'Learning': '#34D399',
+        'Enjoying': '#F472B6'
+      };
+
+      // Skala tinggi maksimum balok 3D dalam meter (skor 1.00 = 520m)
+      const MAX_EXTRUSION_HEIGHT_M = 520;
+
       const state = {
+        viewMode: '2d', // '2d' | '3d'
         activeDim: 'Class',
         activeClass: 'ALL',
         activeKel: 'ALL',
         pointsVisible: false,
         activePointFuncs: new Set(['Living', 'Working', 'Supplying', 'Caring', 'Learning', 'Enjoying']),
         selectedFeature: null,
+        selectedUid: null,
         inspectorMode: 'bar',
         initialExtent: null,
         mobileSheetExpanded: false
       };
+
+      let map3d = null;
+      let map3dReady = false;
+      let hexGeoJson3D = null;
+      let ptsGeoJson3D = null;
+      let centroidsGeoJson3D = null;
+      let featureByUid = new Map();
 
       function isMobileView() {
         return window.innerWidth <= 768;
@@ -1709,6 +1825,15 @@
           return [115, 22, 125, 22];
         }
         return isKelZoom ? [80, 420, 80, 380] : [60, 410, 60, 370];
+      }
+
+      function getFitPadding3D(isKelZoom) {
+        if (isMobileView()) {
+          return { top: 120, right: 24, bottom: 130, left: 24 };
+        }
+        return isKelZoom
+          ? { top: 90, right: 420, bottom: 80, left: 380 }
+          : { top: 70, right: 410, bottom: 70, left: 370 };
       }
 
       function classifyScore(val) {
@@ -1760,21 +1885,44 @@
 
         state.initialExtent = hexSource.getExtent().slice();
 
-        // Sesuaikan framing awal di layar mobile agar tidak tertutup header/laci
         if (isMobileView()) {
           map.getView().fit(state.initialExtent, { padding: getFitPadding(false) });
         }
 
+        // Hitung atribut komposit & klasifikasi tiap sel
         hexSource.getFeatures().forEach((f, idx) => {
-          f.set('_uid', idx + 1);
+          const uid = idx + 1;
+          f.set('_uid', uid);
           f.set('_composite', computeCompositeScore(f));
           f.set('_normClass', normalizeClassLabel(f.get('Class')));
           DIMENSIONS.forEach(d => {
             f.set('_cls_' + d.key, classifyScore(f.get(d.key)));
           });
+          featureByUid.set(uid, f);
         });
 
-        // 3. DYNAMIC STYLING FUNCTION UNTUK HEXAGON LAYER
+        // Ekspor GeoJSON WGS84 untuk MapLibre 3D Engine
+        const geojsonFormat = new ol.format.GeoJSON();
+        hexGeoJson3D = geojsonFormat.writeFeaturesObject(hexSource.getFeatures(), {
+          featureProjection: 'EPSG:3857',
+          dataProjection: 'EPSG:4326'
+        });
+
+        if (ptSource) {
+          ptsGeoJson3D = geojsonFormat.writeFeaturesObject(ptSource.getFeatures(), {
+            featureProjection: 'EPSG:3857',
+            dataProjection: 'EPSG:4326'
+          });
+        }
+
+        if (typeof lyr_Centroids_2 !== 'undefined') {
+          centroidsGeoJson3D = geojsonFormat.writeFeaturesObject(lyr_Centroids_2.getSource().getFeatures(), {
+            featureProjection: 'EPSG:3857',
+            dataProjection: 'EPSG:4326'
+          });
+        }
+
+        // 3. DYNAMIC STYLING FUNCTION UNTUK 2D HEXAGON LAYER
         const styleCache = {};
         lyr_Visualisasi_1.setStyle(function (feature) {
           const kel = String(feature.get('KEL') || '').trim();
@@ -1784,7 +1932,7 @@
 
           const matchKel = (state.activeKel === 'ALL' || kel.toLowerCase() === state.activeKel.toLowerCase());
           const matchClass = (state.activeClass === 'ALL' || dimClass === state.activeClass);
-          const isSelected = (state.selectedFeature && state.selectedFeature === feature);
+          const isSelected = (state.selectedUid && state.selectedUid === feature.get('_uid'));
 
           if (!matchKel || !matchClass) {
             const ghostKey = 'ghost_' + (matchKel ? '1' : '0');
@@ -1817,18 +1965,9 @@
           return styleCache[cacheKey];
         });
 
-        // 4. DYNAMIC STYLING UNTUK TITIK FASILITAS
+        // 4. DYNAMIC STYLING UNTUK 2D TITIK FASILITAS
         if (typeof lyr_Titik_Sosialintersection_3 !== 'undefined') {
           const ptStyleCache = {};
-          const funcColorMap = {
-            'Living': '#38BDF8',
-            'Working': '#A78BFA',
-            'Supplying': '#F59E0B',
-            'Caring': '#FB7185',
-            'Learning': '#34D399',
-            'Enjoying': '#F472B6'
-          };
-
           lyr_Titik_Sosialintersection_3.setStyle(function (feature) {
             if (!state.pointsVisible) return null;
 
@@ -1841,7 +1980,7 @@
             }
 
             if (!ptStyleCache[fn]) {
-              const col = funcColorMap[fn] || '#FFFFFF';
+              const col = FUNC_COLOR_MAP[fn] || '#FFFFFF';
               ptStyleCache[fn] = new ol.style.Style({
                 image: new ol.style.Circle({
                   radius: fn === 'Living' ? 2.4 : 4.2,
@@ -1854,7 +1993,7 @@
           });
         }
 
-        // 5. STYLING LABEL CENTROID KELURAHAN
+        // 5. STYLING LABEL CENTROID KELURAHAN (2D)
         if (typeof lyr_Centroids_2 !== 'undefined') {
           lyr_Centroids_2.setStyle(function (feature) {
             const nama = String(feature.get('DESA') || '').toUpperCase();
@@ -1871,26 +2010,321 @@
           });
         }
 
-        // 6. SINKRONISASI UI DESKTOP & MOBILE
+        // =========================================================
+        // 6. MAPLIBRE GL JS 3D ENGINE INITIALIZATION & SYNC
+        // =========================================================
+        function buildUpdatedHexGeoJson3D() {
+          hexGeoJson3D.features.forEach(feat => {
+            const p = feat.properties;
+            const kel = String(p.KEL || '').trim();
+            const dimClass = state.activeDim === 'Class'
+              ? p._normClass
+              : p['_cls_' + state.activeDim];
+
+            const rawScore = state.activeDim === 'Class'
+              ? (parseFloat(p._composite) || 0)
+              : (parseFloat(p[state.activeDim]) || 0);
+
+            const matchKel = (state.activeKel === 'ALL' || kel.toLowerCase() === state.activeKel.toLowerCase());
+            const matchClass = (state.activeClass === 'ALL' || dimClass === state.activeClass);
+            const isMatch = matchKel && matchClass;
+            const isSelected = (state.selectedUid && state.selectedUid === p._uid);
+
+            p._renderActive = isMatch ? 1 : 0;
+            p._renderSelected = isSelected ? 1 : 0;
+            p._renderColor = isSelected
+              ? '#FFFFFF'
+              : (isMatch ? (CLASS_COLORS[dimClass] || '#334155') : '#161B24');
+
+            // Ketinggian dinamis: minimal 18m agar poligon tetap terbaca, maksimum 520m
+            p._renderHeight = isMatch
+              ? Math.max(18, Math.round(rawScore * MAX_EXTRUSION_HEIGHT_M))
+              : 6;
+            p._renderScore = rawScore;
+            p._renderClass = dimClass;
+          });
+          return hexGeoJson3D;
+        }
+
+        function ensureMap3D() {
+          if (map3d) return;
+          if (typeof maplibregl === 'undefined') {
+            alert('Library 3D (MapLibre GL) gagal dimuat. Pastikan perangkat terhubung ke internet.');
+            return;
+          }
+
+          const center3857 = map.getView().getCenter();
+          const center4326 = ol.proj.toLonLat(center3857);
+          const zoom2d = map.getView().getZoom() || 13.5;
+
+          map3d = new maplibregl.Map({
+            container: 'map-3d',
+            style: {
+            version: 8,
+            sources: {
+              'carto-dark': {
+                type: 'raster',
+                tiles: [
+                  'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+                ],
+                tileSize: 256
+              }
+            },
+            layers: [{
+              id: 'carto-dark-layer',
+              type: 'raster',
+              source: 'carto-dark'
+            }]
+          },
+            center: center4326,
+            zoom: Math.max(12, zoom2d - 0.3),
+            pitch: 52,
+            bearing: -18,
+            antialias: true
+          });
+
+          const tooltipEl = document.getElementById('hover-tooltip');
+
+          map3d.on('load', function () {
+            map3dReady = true;
+
+            map3d.addSource('hex-3d-src', {
+              type: 'geojson',
+              data: buildUpdatedHexGeoJson3D()
+            });
+
+            // Layer Extrusion 3D Heksagon
+            map3d.addLayer({
+              id: 'hex-3d-extrusion',
+              type: 'fill-extrusion',
+              source: 'hex-3d-src',
+              paint: {
+                'fill-extrusion-color': [
+                  'case',
+                  ['==', ['get', '_renderActive'], 1],
+                  ['get', '_renderColor'],
+                  'rgba(30, 41, 59, 0.25)' // Warna redup saat grid tidak aktif/terfilter
+                ],
+                'fill-extrusion-height': [
+                  'case',
+                  ['==', ['get', '_renderActive'], 1],
+                  ['get', '_renderHeight'],
+                  5 // Tinggi minimal saat tidak aktif agar tetap rapi
+                ],
+                'fill-extrusion-base': 0,
+                'fill-extrusion-opacity': 0.9, // Harus angka statis, tidak boleh pakai ['get', ...]
+                'fill-extrusion-vertical-gradient': true
+              }
+            });
+            
+            map3d.setLight({
+              anchor: 'viewport',
+              color: '#ffffff',
+              intensity: 0.45,
+              position: [1.15, 210, 30]
+            });
+
+            // Layer Titik Fasilitas Sosial di 3D
+            if (ptsGeoJson3D) {
+              map3d.addSource('pts-3d-src', {
+                type: 'geojson',
+                data: ptsGeoJson3D
+              });
+
+              map3d.addLayer({
+                id: 'pts-3d-layer',
+                type: 'circle',
+                source: 'pts-3d-src',
+                layout: {
+                  visibility: state.pointsVisible ? 'visible' : 'none'
+                },
+                paint: {
+                  'circle-radius': [
+                    'match',
+                    ['get', 'SOCIAL_FUNCTION'],
+                    'Living', 2.4,
+                    4.2
+                  ],
+                  'circle-color': [
+                    'match',
+                    ['get', 'SOCIAL_FUNCTION'],
+                    'Living', '#38BDF8',
+                    'Working', '#A78BFA',
+                    'Supplying', '#F59E0B',
+                    'Caring', '#FB7185',
+                    'Learning', '#34D399',
+                    'Enjoying', '#F472B6',
+                    '#FFFFFF'
+                  ],
+                  'circle-stroke-color': '#0B0D11',
+                  'circle-stroke-width': 1
+                }
+              });
+            }
+
+            // Hover & Click Interactivity pada Balok 3D
+            map3d.on('mousemove', 'hex-3d-extrusion', function (e) {
+              if (isMobileView() || !e.features || !e.features.length) return;
+              map3d.getCanvas().style.cursor = 'pointer';
+              const p = e.features[0].properties;
+              const scoreStr = (parseFloat(p._renderScore) || 0).toFixed(2);
+              tooltipEl.innerHTML = `
+                <div style="font-weight:700;color:#F59E0B;">Grid #${p._uid} • ${p.KEL || '—'}</div>
+                <div style="margin-top:2px;color:#CBD5E1;">${DIM_LABELS[state.activeDim]}: <strong class="mono" style="color:#fff;">${scoreStr}</strong> (${p._renderClass})</div>
+                <div style="margin-top:2px;font-size:10px;color:#34D399;">Tinggi Ekstrusi: ${p._renderHeight} m</div>
+              `;
+              tooltipEl.style.left = (e.originalEvent.clientX + 14) + 'px';
+              tooltipEl.style.top = (e.originalEvent.clientY + 14) + 'px';
+              tooltipEl.style.display = 'block';
+            });
+
+            map3d.on('mouseleave', 'hex-3d-extrusion', function () {
+              map3d.getCanvas().style.cursor = '';
+              tooltipEl.style.display = 'none';
+            });
+
+            map3d.on('click', 'hex-3d-extrusion', function (e) {
+              if (!e.features || !e.features.length) return;
+              const uid = e.features[0].properties._uid;
+              const olFeat = featureByUid.get(uid) || null;
+              state.selectedUid = uid;
+              state.selectedFeature = olFeat;
+              lyr_Visualisasi_1.changed();
+              syncMap3DData();
+              renderInspector(olFeat);
+            });
+
+            // Klik area kosong di 3D untuk menutup inspector
+            map3d.on('click', function (e) {
+              const hit = map3d.queryRenderedFeatures(e.point, { layers: ['hex-3d-extrusion'] });
+              if (!hit.length && state.selectedUid !== null) {
+                state.selectedUid = null;
+                state.selectedFeature = null;
+                lyr_Visualisasi_1.changed();
+                syncMap3DData();
+                renderInspector(null);
+              }
+            });
+
+            syncMap3DData();
+          });
+        }
+
+        function syncMap3DData() {
+          if (!map3d || !map3dReady) return;
+          const src = map3d.getSource('hex-3d-src');
+          if (src) {
+            src.setData(buildUpdatedHexGeoJson3D());
+          }
+
+          if (map3d.getLayer('pts-3d-layer')) {
+            map3d.setLayoutProperty('pts-3d-layer', 'visibility', state.pointsVisible ? 'visible' : 'none');
+
+            const funcList = Array.from(state.activePointFuncs);
+            const filters = ['all'];
+            if (funcList.length === 0) {
+              filters.push(['==', ['get', 'SOCIAL_FUNCTION'], '__NONE__']);
+            } else {
+              filters.push(['in', ['get', 'SOCIAL_FUNCTION'], ['literal', funcList]]);
+            }
+
+            if (state.activeKel !== 'ALL') {
+              filters.push(['==', ['downcase', ['get', 'DESA']], state.activeKel.toLowerCase()]);
+            }
+            map3d.setFilter('pts-3d-layer', filters);
+          }
+        }
+
+        function switchViewMode(mode) {
+          if (state.viewMode === mode) return;
+          state.viewMode = mode;
+
+          document.querySelectorAll('#view-mode-switch .vm-btn, #m-view-mode-switch .vm-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.vmode === mode);
+          });
+
+          const map2dEl = document.getElementById('map');
+          const map3dEl = document.getElementById('map-3d');
+          const hint3dEl = document.getElementById('hint-3d-pill');
+          document.getElementById('hover-tooltip').style.display = 'none';
+
+          if (mode === '3d') {
+            ensureMap3D();
+            const c2d = ol.proj.toLonLat(map.getView().getCenter());
+            const z2d = map.getView().getZoom() || 13.5;
+
+            map2dEl.style.display = 'none';
+            map3dEl.style.display = 'block';
+            hint3dEl.style.display = 'flex';
+
+            if (map3d) {
+              map3d.resize();
+              map3d.jumpTo({
+                center: c2d,
+                zoom: Math.max(12, z2d - 0.35),
+                pitch: 0,
+                bearing: 0
+              });
+              map3d.easeTo({
+                pitch: 52,
+                bearing: -18,
+                duration: 750
+              });
+              syncMap3DData();
+            }
+          } else {
+            if (map3d) {
+              const c3d = map3d.getCenter();
+              const z3d = map3d.getZoom();
+              map.getView().setCenter(ol.proj.fromLonLat([c3d.lng, c3d.lat]));
+              map.getView().setZoom(z3d + 0.35);
+            }
+            map3dEl.style.display = 'none';
+            hint3dEl.style.display = 'none';
+            map2dEl.style.display = 'block';
+            map.updateSize();
+            lyr_Visualisasi_1.changed();
+          }
+        }
+
+        function fitMapToExtent(extent3857, isKelZoom) {
+          if (state.viewMode === '3d' && map3d) {
+            const minLL = ol.proj.toLonLat([extent3857[0], extent3857[1]]);
+            const maxLL = ol.proj.toLonLat([extent3857[2], extent3857[3]]);
+            map3d.fitBounds([minLL, maxLL], {
+              padding: getFitPadding3D(isKelZoom),
+              pitch: 52,
+              bearing: -18,
+              duration: 700,
+              maxZoom: 15.8
+            });
+          } else {
+            map.getView().fit(extent3857, {
+              duration: 650,
+              padding: getFitPadding(isKelZoom),
+              maxZoom: isKelZoom ? 16 : 18
+            });
+          }
+        }
+
+        // =========================================================
+        // 7. SINKRONISASI UI DESKTOP, MOBILE & ANALYTICS
+        // =========================================================
         function syncControlStates() {
-          // Sync Dimensi Buttons
           document.querySelectorAll('#dim-selector .dim-btn, #m-dim-selector .dim-btn').forEach(b => {
             b.classList.toggle('active', b.dataset.dim === state.activeDim);
           });
           document.getElementById('active-dim-tag').textContent = DIM_LABELS[state.activeDim];
           document.getElementById('m-active-dim-tag').textContent = DIM_LABELS[state.activeDim];
 
-          // Sync Class Pills
           document.querySelectorAll('#class-filter-group .class-pill, #m-class-filter-group .class-pill').forEach(p => {
             p.classList.toggle('active', p.dataset.class === state.activeClass);
           });
 
-          // Sync Kelurahan Buttons
           document.querySelectorAll('#kelurahan-nav .kel-btn, #m-kelurahan-nav .kel-btn').forEach(b => {
             b.classList.toggle('active', b.dataset.kel === state.activeKel);
           });
 
-          // Sync Point Toggle & Chips
           document.getElementById('toggle-points').checked = state.pointsVisible;
           document.getElementById('m-toggle-points').checked = state.pointsVisible;
           document.querySelectorAll('#point-cat-filters .pt-chip, #m-point-cat-filters .pt-chip').forEach(c => {
@@ -1904,6 +2338,7 @@
           lyr_Visualisasi_1.changed();
           if (typeof lyr_Titik_Sosialintersection_3 !== 'undefined') lyr_Titik_Sosialintersection_3.changed();
           if (typeof lyr_Centroids_2 !== 'undefined') lyr_Centroids_2.changed();
+          syncMap3DData();
 
           const allHex = hexSource.getFeatures();
           const kelHex = allHex.filter(f => {
@@ -1937,7 +2372,6 @@
             }
           });
 
-          // Render Legenda Dinamis (Desktop + Mobile)
           const legendHtml = CLASS_ORDER.map(cls => {
             const cnt = dimCounts[cls] || 0;
             const pct = kelHex.length ? Math.round((cnt / kelHex.length) * 100) : 0;
@@ -1960,7 +2394,6 @@
           document.getElementById('m-legend-total-grid').textContent = kelHex.length + ' Grid';
           document.getElementById('m-dynamic-legend-list').innerHTML = legendHtml;
 
-          // Hitung Titik Fasilitas Aktif
           let visiblePts = 0;
           if (ptSource && state.pointsVisible) {
             ptSource.getFeatures().forEach(pf => {
@@ -1978,7 +2411,6 @@
             });
           }
 
-          // Update KPI Cards (Desktop + Mobile)
           const scopeName = state.activeKel === 'ALL' ? 'Kecamatan Gubeng' : 'Kelurahan ' + state.activeKel;
           document.getElementById('drawer-scope-title').textContent = 'Ringkasan ' + scopeName;
           document.getElementById('drawer-kel-badge').textContent = state.activeKel === 'ALL' ? '6 KELURAHAN' : state.activeKel.toUpperCase();
@@ -2003,12 +2435,10 @@
           document.getElementById('m-kpi-point-count').textContent = ptFormatted;
           document.getElementById('m-kpi-point-note').textContent = state.pointsVisible ? `${state.activePointFuncs.size} aktif` : 'Nonaktif';
 
-          // Update Mobile Peeking Handle Summary
           document.getElementById('m-peek-dim-label').textContent = DIM_LABELS[state.activeDim];
           document.getElementById('m-peek-summary').textContent =
             `${activeFilteredCount} Grid • Rerata ${avgScore.toFixed(2)} (${avgClassLabel})`;
 
-          // Render 100% Stacked Horizontal Bar Chart
           let bestDim = { label: '-', highPct: -1 };
           let weakestDim = { label: '-', lowPct: -1 };
 
@@ -2053,14 +2483,13 @@
           document.getElementById('m-dynamic-insight-text').innerHTML = insightHtml;
         }
 
-        // 7. HEXAGON INSPECTOR CARD (BAR + RADAR MODE)
+        // 8. HEXAGON INSPECTOR CARD (BAR + RADAR MODE)
         function renderInspector(feature) {
           if (!feature) {
             document.getElementById('hex-inspector').classList.remove('visible');
             return;
           }
 
-          // Jika di mobile, minimize bottom sheet agar tidak bertumpuk dengan inspector
           if (isMobileView() && state.mobileSheetExpanded) {
             setMobileSheetExpanded(false);
           }
@@ -2168,11 +2597,11 @@
           svg.innerHTML = svgHtml;
         }
 
-        // 8. INTERAKSI PETA: CLICK & HOVER TOOLTIP
+        // 9. INTERAKSI PETA 2D: CLICK & HOVER TOOLTIP
         const tooltipEl = document.getElementById('hover-tooltip');
 
         map.on('pointermove', function (evt) {
-          if (isMobileView() || evt.dragging) {
+          if (state.viewMode !== '2d' || isMobileView() || evt.dragging) {
             tooltipEl.style.display = 'none';
             return;
           }
@@ -2219,12 +2648,21 @@
           });
 
           state.selectedFeature = clickedHex;
+          state.selectedUid = clickedHex ? clickedHex.get('_uid') : null;
           lyr_Visualisasi_1.changed();
+          syncMap3DData();
           renderInspector(clickedHex);
         });
 
-        // 9. EVENT LISTENERS UI CONTROLS (DESKTOP + MOBILE)
-        // A. Dimensi Choropleth
+        // 10. EVENT LISTENERS UI CONTROLS
+        // Switcher 2D / 3D (Desktop + Mobile)
+        document.querySelectorAll('#view-mode-switch .vm-btn, #m-view-mode-switch .vm-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchViewMode(btn.dataset.vmode);
+          });
+        });
+
+        // A. Dimensi Choropleth & Tinggi 3D
         document.querySelectorAll('#dim-selector .dim-btn, #m-dim-selector .dim-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeDim = btn.dataset.dim;
@@ -2269,6 +2707,7 @@
               const selKel = String(state.selectedFeature.get('KEL') || '').trim().toLowerCase();
               if (selKel !== state.activeKel.toLowerCase()) {
                 state.selectedFeature = null;
+                state.selectedUid = null;
                 renderInspector(null);
               }
             }
@@ -2276,7 +2715,7 @@
             refreshDashboard();
 
             if (state.activeKel === 'ALL') {
-              map.getView().fit(state.initialExtent, { duration: 650, padding: getFitPadding(false) });
+              fitMapToExtent(state.initialExtent, false);
             } else {
               const extent = ol.extent.createEmpty();
               hexSource.getFeatures().forEach(f => {
@@ -2285,7 +2724,7 @@
                 }
               });
               if (!ol.extent.isEmpty(extent)) {
-                map.getView().fit(extent, { duration: 650, padding: getFitPadding(true), maxZoom: 16 });
+                fitMapToExtent(extent, true);
               }
             }
           });
@@ -2303,19 +2742,22 @@
 
         document.getElementById('btn-close-inspector').addEventListener('click', () => {
           state.selectedFeature = null;
+          state.selectedUid = null;
           lyr_Visualisasi_1.changed();
+          syncMap3DData();
           renderInspector(null);
         });
 
-        // F. Reset View & Filter Button (Desktop + Mobile)
+        // F. Reset View & Filter Button
         function resetAllFiltersAndView() {
           state.activeDim = 'Class';
           state.activeClass = 'ALL';
           state.activeKel = 'ALL';
           state.selectedFeature = null;
+          state.selectedUid = null;
           renderInspector(null);
           refreshDashboard();
-          map.getView().fit(state.initialExtent, { duration: 650, padding: getFitPadding(false) });
+          fitMapToExtent(state.initialExtent, false);
         }
         document.getElementById('btn-reset-view').addEventListener('click', resetAllFiltersAndView);
         document.getElementById('m-btn-reset').addEventListener('click', resetAllFiltersAndView);
@@ -2341,7 +2783,9 @@
 
           if (expanded && state.selectedFeature) {
             state.selectedFeature = null;
+            state.selectedUid = null;
             lyr_Visualisasi_1.changed();
+            syncMap3DData();
             renderInspector(null);
           }
         }
@@ -2363,7 +2807,7 @@
           });
         });
 
-        // I. Info Modal (Desktop + Mobile)
+        // I. Info Modal
         const modalBackdrop = document.getElementById('info-modal-backdrop');
         document.getElementById('btn-open-info').addEventListener('click', () => modalBackdrop.classList.add('open'));
         document.getElementById('m-btn-info').addEventListener('click', () => modalBackdrop.classList.add('open'));
@@ -2372,7 +2816,6 @@
           if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
         });
 
-        // Jalankan render awal
         refreshDashboard();
       }
 
